@@ -152,7 +152,7 @@ body{
   padding-bottom:env(safe-area-inset-bottom);
 }
 .navbtn{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;border:none;background:none;color:var(--muted2);cursor:pointer;padding:6px 0}
-.navbtn.active{color:var(--gold-light)}
+.navbtn.active{color:#8DB4FF}
 .navbtn:active{opacity:.6}
 .nav-icon{font-size:19px;line-height:1}
 .nav-label{font-size:10px;font-weight:500}
@@ -244,8 +244,8 @@ body{
         <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:14px">
           <div class="card-title" style="margin-bottom:0">ÚLTIMAS COMPRAS</div>
           <div style="display:flex;gap:6px">
-            <button onclick="$('xtb-file').click()" style="background:transparent;border:1px solid #D2A13A;border-radius:8px;color:#D2A13A;font-size:12px;font-weight:700;padding:6px 10px;cursor:pointer;font-family:inherit">⬆ XLSX</button>
-            <button onclick="openAddXTB()" style="background:#D2A13A;border:none;border-radius:8px;color:#1a1305;font-size:12px;font-weight:700;padding:6px 12px;cursor:pointer;font-family:inherit">+ Adicionar</button>
+            <button onclick="$('xtb-file').click()" style="background:transparent;border:1px solid #5B8DEF;border-radius:8px;color:#5B8DEF;font-size:12px;font-weight:700;padding:6px 10px;cursor:pointer;font-family:inherit">⬆ XLSX</button>
+            <button onclick="openAddXTB()" style="background:#5B8DEF;border:none;border-radius:8px;color:#1a1305;font-size:12px;font-weight:700;padding:6px 12px;cursor:pointer;font-family:inherit">+ Adicionar</button>
           </div>
           <input id="xtb-file" type="file" accept=".xlsx,.xls" style="display:none" onchange="xtbImportPick(this)">
         </div>
@@ -267,8 +267,8 @@ body{
         <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:14px">
           <div class="card-title" style="margin-bottom:0">ÚLTIMAS COMPRAS</div>
           <div style="display:flex;gap:6px">
-            <button onclick="$('btc-file').click()" style="background:transparent;border:1px solid #D2A13A;border-radius:8px;color:#D2A13A;font-size:12px;font-weight:700;padding:6px 10px;cursor:pointer;font-family:inherit">⬆ PDF</button>
-            <button onclick="openAddBTC()" style="background:#D2A13A;border:none;border-radius:8px;color:#1a1305;font-size:12px;font-weight:700;padding:6px 12px;cursor:pointer;font-family:inherit">+ Adicionar</button>
+            <button onclick="$('btc-file').click()" style="background:transparent;border:1px solid #5B8DEF;border-radius:8px;color:#5B8DEF;font-size:12px;font-weight:700;padding:6px 10px;cursor:pointer;font-family:inherit">⬆ PDF</button>
+            <button onclick="openAddBTC()" style="background:#5B8DEF;border:none;border-radius:8px;color:#1a1305;font-size:12px;font-weight:700;padding:6px 12px;cursor:pointer;font-family:inherit">+ Adicionar</button>
           </div>
           <input id="btc-file" type="file" accept=".pdf,application/pdf" style="display:none" onchange="btcImportPick(this)">
         </div>
@@ -288,7 +288,7 @@ body{
       <div class="card">
         <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px">
           <div class="card-title" style="margin:0">ÚLTIMAS COMPRAS</div>
-          <button onclick="$('st-file').click()" style="background:#D2A13A;border:none;border-radius:8px;color:#1a1305;font-size:12px;font-weight:700;padding:6px 12px;cursor:pointer;font-family:inherit">⬆ Importar CSV</button>
+          <button onclick="$('st-file').click()" style="background:#5B8DEF;border:none;border-radius:8px;color:#1a1305;font-size:12px;font-weight:700;padding:6px 12px;cursor:pointer;font-family:inherit">⬆ Importar CSV</button>
           <input id="st-file" type="file" accept=".csv,text/csv" style="display:none" onchange="stImportPick(this)">
         </div>
         <div id="st-import-msg" style="font-size:12px;margin-bottom:8px;display:none"></div>
@@ -463,8 +463,8 @@ function renderSXR8(d){
     {label:'RCD',data:d.xtbMonthly.map(m=>m.RCD),backgroundColor:'#A78BFAcc',borderRadius:3}
   ];
   dc('chart-sp-bar'); ch['chart-sp-bar']=barChart('chart-sp-bar',labels,ds,true);
-  const cumDs=[{label:'Acumulado',data:d.xtbMonthly.map(m=>m.cum),borderColor:'#F4D27A',
-    backgroundColor:'#D2A13A22',borderWidth:2,pointRadius:2,fill:true,tension:0.3}];
+  const cumDs=[{label:'Acumulado',data:d.xtbMonthly.map(m=>m.cum),borderColor:'#8DB4FF',
+    backgroundColor:'#5B8DEF22',borderWidth:2,pointRadius:2,fill:true,tension:0.3}];
   dc('chart-sp-cum'); ch['chart-sp-cum']=lineChart('chart-sp-cum',labels,cumDs,v=>'€'+v.toLocaleString('pt-PT'));
 }
 
@@ -794,7 +794,7 @@ function modalBTCHTML(t){
 
       <div id="btc-msg" style="font-size:12.5px;color:var(--coral);min-height:16px;margin-bottom:10px;text-align:center"></div>
       <button onclick="submitBTC(${isEdit?1:0})" id="btc-submit"
-        style="width:100%;padding:14px;border:none;border-radius:12px;background:#D2A13A;color:#1a1305;font-weight:700;font-size:15px;cursor:pointer;font-family:inherit">
+        style="width:100%;padding:14px;border:none;border-radius:12px;background:#5B8DEF;color:#1a1305;font-weight:700;font-size:15px;cursor:pointer;font-family:inherit">
         ${isEdit?'Guardar alterações':'Adicionar transação'}
       </button>
     </div>
@@ -1005,7 +1005,7 @@ function modalXTBHTML(t){
 
       <div id="xtb-msg" style="font-size:12.5px;color:var(--coral);min-height:16px;margin-bottom:10px;text-align:center"></div>
       <button onclick="submitXTB(${isEdit?1:0})" id="xtb-submit"
-        style="width:100%;padding:14px;border:none;border-radius:12px;background:#D2A13A;color:#1a1305;font-weight:700;font-size:15px;cursor:pointer;font-family:inherit">
+        style="width:100%;padding:14px;border:none;border-radius:12px;background:#5B8DEF;color:#1a1305;font-weight:700;font-size:15px;cursor:pointer;font-family:inherit">
         ${isEdit?'Guardar alterações':'Adicionar transação'}
       </button>
     </div>
