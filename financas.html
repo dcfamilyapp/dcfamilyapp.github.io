@@ -736,7 +736,7 @@ function qeRenderSuggChips(){
     const e = o.replace(/'/g, "\\'");
     if (_qeManage) {
       return `<span style="${base}border:1px dashed var(--gold);background:rgba(210,161,58,0.1);color:var(--text);display:inline-flex;align-items:center;gap:7px;cursor:default">
-        <button onclick="qeMovePos('sugg',${i})" style="background:none;border:none;color:var(--gold);font:inherit;font-weight:700;padding:0;cursor:pointer">${i + 1}</button>
+        <button onclick="qeMovePos('sugg',${i})" style="min-width:26px;height:26px;margin:-4px 0 -4px -6px;padding:0 6px;border-radius:7px;background:rgba(210,161,58,0.28);border:none;color:var(--gold-light);font:inherit;font-weight:700;cursor:pointer">${i + 1}</button>
         <button onclick="qeEditSugg('${e}')" style="background:none;border:none;color:var(--text);font:inherit;padding:0;cursor:pointer">${o} ✎</button></span>`;
     }
     return `<button onclick="qeFillDesc('${e}')" style="${base}border:1px solid var(--border);background:var(--surface2);color:var(--text)">${o}</button>`;
