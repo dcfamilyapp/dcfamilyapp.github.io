@@ -650,7 +650,7 @@ function openQuickEntry(){
       <input id="qe-desc" type="text" placeholder="Descrição (opcional)"
         style="width:100%;padding:10px 12px;border-radius:9px;border:1px solid var(--border);background:var(--surface2);color:var(--text);font-size:14px;font-family:inherit;margin-bottom:12px">
       <div id="qe-cat-section" style="margin-bottom:14px">
-        <div id="qe-cat-chips" style="display:flex;gap:6px;overflow-x:auto;padding-bottom:4px;margin-bottom:8px;-webkit-overflow-scrolling:touch"></div>
+        <div id="qe-cat-chips" style="display:flex;flex-wrap:wrap;gap:8px;margin-bottom:10px"></div>
         <div id="qe-sugg-chips" style="display:flex;gap:6px;flex-wrap:wrap"></div>
       </div>
       <div id="qe-venc-section" style="display:none;margin-bottom:14px">
@@ -717,10 +717,8 @@ function qeRenderCatChips(){
   const base = 'flex:0 0 auto;padding:7px 13px;border-radius:20px;font-size:12.5px;font-weight:600;cursor:pointer;font-family:inherit;white-space:nowrap;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;';
   box.innerHTML = CATEGORIAS_DESPESA.map(c => {
     const e = c.replace(/'/g, "\\'");
-    if (_qeManage) {
-      return `<span data-drag="${c}" style="${base}border:1px dashed var(--gold);background:rgba(210,161,58,0.1);color:var(--gold-light)">${c}</span>`;
-    }
-    return `<button onclick="qeSetCat('${e}')" style="${base}border:1px solid ${c === _qeCat ? 'var(--gold)' : 'var(--border)'};background:${c === _qeCat ? 'rgba(210,161,58,0.18)' : 'var(--surface2)'};color:${c === _qeCat ? 'var(--gold-light)' : 'var(--muted)'}">${c}</button>`;
+    const sel = c === _qeCat;
+    return `<button data-drag="${c}" onclick="qeSetCat('${e}')" style="${base}border:1px solid ${sel ? 'var(--gold)' : 'var(--border)'};background:${sel ? 'rgba(210,161,58,0.18)' : 'var(--surface2)'};color:${sel ? 'var(--gold-light)' : 'var(--muted)'}">${c}</button>`;
   }).join('');
   qeBindDrag(box, keys => qeDropCat(keys));
 }
@@ -733,16 +731,16 @@ function qeRenderSuggChips(){
   const chips = opts.map(o => {
     const e = o.replace(/'/g, "\\'");
     return _qeManage
-      ? `<span data-drag="${o}" onclick="qeEditSugg('${e}')" style="${base}border:1px dashed var(--gold);background:rgba(210,161,58,0.1);color:var(--text)">${o} ✎</span>`
-      : `<button onclick="qeFillDesc('${e}')" style="${base}border:1px solid var(--border);background:var(--surface2);color:var(--text)">${o}</button>`;
+      ? `<button data-drag="${o}" onclick="qeEditSugg('${e}')" style="${base}border:1px dashed var(--gold);background:rgba(210,161,58,0.1);color:var(--text)">${o} ✎</button>`
+      : `<button data-drag="${o}" onclick="qeFillDesc('${e}')" style="${base}border:1px solid var(--border);background:var(--surface2);color:var(--text)">${o}</button>`;
   }).join('');
   const acoes = `<button onclick="qeAddSugg()" style="${base}border:1px solid rgba(210,161,58,0.4);background:transparent;color:var(--gold-light)">+ Nova</button>`
-    + `<button onclick="qeToggleManage()" style="${base}border:none;background:none;color:var(--muted);text-decoration:underline">${_qeManage ? 'Concluir' : 'Gerir'}</button>`;
+    + `<button onclick="qeToggleManage()" style="${base}border:none;background:none;color:var(--muted);text-decoration:underline">${_qeManage ? 'Concluir' : 'Editar'}</button>`;
   box.innerHTML = chips + acoes;
   qeBindDrag(box, keys => qeDropSugg(keys));
 }
 
-// Arrastar: manter premido ~350 ms e depois mover o dedo/rato
+// Arrastar direto: manter premido ~200 ms sobre qualquer chip e mover
 function qeBindDrag(box, onDrop){
   if (!box._dragBound) {
     box._dragBound = true;
@@ -753,7 +751,7 @@ function qeBindDrag(box, onDrop){
   }
   box.querySelectorAll('[data-drag]').forEach(el => {
     el.addEventListener('pointerdown', ev => {
-      if (!_qeManage || ev.button > 0) return;
+      if (ev.button > 0) return;
       const sx = ev.clientX, sy = ev.clientY, pid = ev.pointerId;
       let timer = null;
       const cancelar = () => {
@@ -801,7 +799,7 @@ function qeBindDrag(box, onDrop){
         el.addEventListener('pointermove', mover);
         el.addEventListener('pointerup', largar);
         el.addEventListener('pointercancel', largar);
-      }, 350);
+      }, 200);
     });
   });
 }
