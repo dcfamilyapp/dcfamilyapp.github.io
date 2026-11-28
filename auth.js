@@ -37,15 +37,16 @@ const Auth = (() => {
   function lockScreenHTML(){
     return `
     <style>
-      #dm-lock input{width:100%;box-sizing:border-box;font-size:15px;padding:13px 14px;border-radius:12px;border:1px solid rgba(210,161,58,0.22);background:#0E1219;color:#F2F4F7;font-family:'DM Mono',monospace;transition:border-color .2s,box-shadow .2s}
-      #dm-lock input:focus{outline:none;border-color:#D2A13A;box-shadow:0 0 0 3px rgba(210,161,58,0.18),0 0 18px -4px rgba(210,161,58,0.5)}
-      #dm-lock .dm-lbl{color:#D2A13A;font-size:10.5px;text-transform:uppercase;letter-spacing:.18em;margin-bottom:8px;font-weight:600}
-      #dm-lock .dm-card{position:relative;overflow:hidden;background:radial-gradient(120% 90% at 100% 0%,rgba(210,161,58,0.12),transparent 60%),linear-gradient(135deg,rgba(255,255,255,0.05),rgba(255,255,255,0.01)),#0E1219;border:1px solid rgba(210,161,58,0.28);border-radius:20px;padding:26px 22px 24px;box-shadow:inset 0 1px 0 rgba(255,255,255,0.05),0 0 36px -12px rgba(210,161,58,0.45),0 20px 40px -20px #000}
-      #dm-lock .dm-card::before{content:'';position:absolute;left:0;right:0;top:0;height:2px;background:#D2A13A;box-shadow:0 0 12px #D2A13A}
+      #dm-lock input{width:100%;box-sizing:border-box;font-size:15px;padding:13px 14px;border-radius:12px;border:1px solid rgba(255,255,255,0.14);background:#0E1219;color:#F2F4F7;font-family:'DM Mono',monospace;transition:border-color .2s,box-shadow .2s}
+      #dm-lock input:-webkit-autofill,#dm-lock input:-webkit-autofill:focus{-webkit-box-shadow:0 0 0 1000px #0E1219 inset;-webkit-text-fill-color:#F2F4F7;caret-color:#F2F4F7;transition:background-color 9999s}
+      #dm-lock input:focus{outline:none;border-color:#C9D1DC;box-shadow:0 0 0 3px rgba(255,255,255,0.10),0 0 18px -4px rgba(255,255,255,0.25)}
+      #dm-lock .dm-lbl{color:#C9D1DC;font-size:10.5px;text-transform:uppercase;letter-spacing:.18em;margin-bottom:8px;font-weight:600}
+      #dm-lock .dm-card{position:relative;overflow:hidden;background:radial-gradient(120% 90% at 100% 0%,rgba(255,255,255,0.05),transparent 60%),linear-gradient(135deg,rgba(255,255,255,0.05),rgba(255,255,255,0.01)),#0E1219;border:1px solid rgba(255,255,255,0.16);border-radius:20px;padding:26px 22px 24px;box-shadow:inset 0 1px 0 rgba(255,255,255,0.05),0 0 36px -12px rgba(255,255,255,0.20),0 20px 40px -20px #000}
+      #dm-lock .dm-card::before{content:'';position:absolute;left:0;right:0;top:0;height:2px;background:#C9D1DC;box-shadow:0 0 10px rgba(201,209,220,0.5)}
       #dm-lock .dm-go:active{transform:scale(.98)}
     </style>
     <div id="dm-lock" style="position:fixed;inset:0;background:#0A0D12;z-index:9999;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:24px;font-family:'DM Sans',sans-serif">
-      <div style="position:absolute;inset:0;pointer-events:none;background:radial-gradient(60% 40% at 50% 30%,rgba(210,161,58,0.10),transparent 70%)"></div>
+      <div style="position:absolute;inset:0;pointer-events:none;background:radial-gradient(60% 40% at 50% 30%,rgba(255,255,255,0.05),transparent 70%)"></div>
       <img src="logo.png" alt="DC Family logo" style="width:260px;height:auto;margin-bottom:26px;position:relative">
 
       <div class="dm-card" style="width:100%;max-width:300px;position:relative">
@@ -55,16 +56,12 @@ const Auth = (() => {
         <div class="dm-lbl">Password</div>
         <input id="dm-lock-pin" type="password" autocomplete="off" style="margin-bottom:22px">
 
-        <button id="dm-lock-submit" class="dm-go" title="Entrar" aria-label="Entrar" style="width:100%;height:46px;border:none;border-radius:12px;background:linear-gradient(135deg,#F4D27A,#D2A13A);color:#1a1305;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:8px;font-family:'DM Sans',sans-serif;font-weight:700;font-size:13px;letter-spacing:.14em;text-transform:uppercase;box-shadow:0 0 22px -6px rgba(210,161,58,0.7)">
+        <button id="dm-lock-submit" class="dm-go" title="Entrar" aria-label="Entrar" style="width:100%;height:46px;border:none;border-radius:12px;background:linear-gradient(135deg,#E5E9F0,#8B95A5);color:#0A0D12;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:8px;font-family:'DM Sans',sans-serif;font-weight:700;font-size:13px;letter-spacing:.14em;text-transform:uppercase;box-shadow:0 0 22px -6px rgba(255,255,255,0.25)">
           Entrar
           <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14"/><path d="M13 6l6 6-6 6"/></svg>
         </button>
       </div>
       <div id="dm-lock-error" style="color:#FF6B5E;font-size:12.5px;margin-top:14px;min-height:16px;text-align:center;position:relative"></div>
-
-      <button onclick="window.location.href='./demo.html'" style="position:relative;margin-top:20px;background:none;border:1px solid rgba(255,255,255,0.1);border-radius:10px;color:#5C6576;font-size:12px;font-weight:500;padding:9px 20px;cursor:pointer;font-family:'DM Sans',sans-serif;letter-spacing:.02em">
-        Ver demonstração →
-      </button>
     </div>`;
   }
 
