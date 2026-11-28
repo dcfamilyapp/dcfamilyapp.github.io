@@ -150,13 +150,23 @@ const Tickets = (() => {
   }
 
   function rowHTML(t){
-    const statusColor = STATUS_COLOR[t.status] || '#5C6576';
+    const cor = STATUS_COLOR[t.status] || '#5C6576';
+    const catCor = CAT_COLOR[t.category] || '#8B95A5';
+    const data = new Date(t.createdAt).toLocaleDateString('pt-PT', { day:'2-digit', month:'short' });
     return `
-      <div class="dm-t-row" data-n="${t.number}" style="display:flex;align-items:center;gap:0;padding:12px 4px;border-bottom:1px solid rgba(255,255,255,0.06);cursor:pointer;font-size:12.5px">
-        <div style="width:38px;flex-shrink:0;color:#5C6576">#${t.number}</div>
-        <div style="width:26px;flex-shrink:0;font-size:14px" title="${t.category||''}">${t.category ? (CAT_ICON[t.category]||'📁') : ''}</div>
-        <div style="flex:1;min-width:0;padding-right:8px;color:#F2F4F7;font-weight:500;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(t.title)}</div>
-        <div style="width:82px;flex-shrink:0;text-align:right"><span style="display:inline-block;padding:2px 7px;border-radius:20px;font-size:10px;font-weight:600;background:${statusColor}22;color:${statusColor};border:1px solid ${statusColor}44;white-space:nowrap">${t.status}</span></div>
+      <div class="dm-t-row" data-n="${t.number}" style="position:relative;overflow:hidden;cursor:pointer;margin-bottom:10px;padding:14px 14px 13px 16px;border-radius:16px;border:1px solid rgba(255,255,255,0.08);background:radial-gradient(120% 90% at 100% 0%,${cor}14,transparent 60%),linear-gradient(135deg,rgba(255,255,255,0.05),rgba(255,255,255,0.01)),#0E1219;box-shadow:inset 0 1px 0 rgba(255,255,255,0.05),0 12px 28px -18px #000">
+        <div style="position:absolute;left:0;top:14px;bottom:14px;width:3px;border-radius:0 3px 3px 0;background:${cor};box-shadow:0 0 10px ${cor}"></div>
+        <div style="display:flex;align-items:center;gap:10px;margin-bottom:9px">
+          <div style="width:30px;height:30px;border-radius:10px;flex-shrink:0;display:flex;align-items:center;justify-content:center;font-size:14px;background:${catCor}1f;border:1px solid ${catCor}55">${t.category ? (CAT_ICON[t.category]||'📁') : '📁'}</div>
+          <span style="font-family:'DM Mono',monospace;font-size:11.5px;color:#8DB4FF">#${t.number}</span>
+          <span style="margin-left:auto;font-size:11px;color:#5C6576">${data}</span>
+        </div>
+        <div style="font-size:15px;font-weight:600;color:#F2F4F7;line-height:1.3;margin-bottom:6px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(t.title)}</div>
+        <div style="display:flex;align-items:center;gap:8px;font-size:12px;color:#8B95A5">
+          <span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(t.author||'—')}</span>
+          <span style="margin-left:auto;display:inline-flex;align-items:center;gap:6px;font-weight:600;color:${cor};flex-shrink:0"><span style="width:7px;height:7px;border-radius:50%;background:${cor};box-shadow:0 0 8px ${cor}"></span>${esc(t.status)}</span>
+        </div>
+        ${t.comments ? `<div style="margin-top:8px;font-size:11px;color:#5C6576">💬 ${t.comments}</div>` : ''}
       </div>`;
   }
 
@@ -180,10 +190,26 @@ const Tickets = (() => {
     const resolvidos = cache.filter(t => t.status === 'Resolvido' && !t.archived);
     const arquivados = cache.filter(t => t.archived);
 
-    const tableWrap = (rowsHTML) => `${tableHeaderHTML()}${rowsHTML}`;
+    const tableWrap = (rowsHTML) => rowsHTML;
+
+    const chipEstado = (s, n) => {
+      const c = STATUS_COLOR[s] || '#5C6576';
+      return `<div style="flex:1;min-width:0;padding:10px 10px 9px;border-radius:14px;border:1px solid ${c}40;background:radial-gradient(120% 120% at 100% 0%,${c}1f,transparent 60%),#0E1219">
+        <div style="font-size:9.5px;letter-spacing:.14em;text-transform:uppercase;color:#8B95A5;font-weight:600">${s}</div>
+        <div style="font-family:'DM Mono',monospace;font-size:20px;font-weight:500;color:${c};margin-top:4px;text-shadow:0 0 14px ${c}66">${n}</div>
+      </div>`;
+    };
+    const resumoHTML = `<div style="display:flex;gap:8px;margin-bottom:16px">
+      ${chipEstado('Novo', cache.filter(t => t.status === 'Novo' && !t.archived).length)}
+      ${chipEstado('Pendente', cache.filter(t => t.status === 'Pendente' && !t.archived).length)}
+      ${chipEstado('Em Progresso', cache.filter(t => t.status === 'Em Progresso' && !t.archived).length)}
+    </div>`;
+
+    const secao = (titulo, n) => `<div style="display:flex;align-items:center;gap:8px;font-size:10.5px;font-weight:600;text-transform:uppercase;letter-spacing:.16em;color:#8B95A5;margin:4px 2px 10px">${titulo}${n ? ` <span style="font-family:'DM Mono',monospace;color:#8DB4FF">${n}</span>` : ''}</div>`;
 
     body.innerHTML = `
-      <div style="font-size:11px;font-weight:600;text-transform:uppercase;letter-spacing:.05em;color:#8B95A5;margin-bottom:4px">Em Aberto${abertos.length?' ('+abertos.length+')':''}</div>
+      ${resumoHTML}
+      ${secao('Em aberto', abertos.length)}
       ${abertos.length ? tableWrap(abertos.map(rowHTML).join('')) : '<div style="color:#5C6576;font-size:12.5px;padding:10px 0 18px">Nada em aberto.</div>'}
 
       <button id="dm-t-resolved-toggle" style="width:100%;display:flex;align-items:center;justify-content:space-between;
@@ -247,44 +273,56 @@ const Tickets = (() => {
       </div>`;
     }).join('');
 
+    const corpoMatch = t.body.match(/^([\s\S]*?)\n*_Criado por (.+?) a partir da app DC Family\._\s*$/);
+    const corpo = corpoMatch ? corpoMatch[1].trim() : t.body;
+    const criador = corpoMatch ? corpoMatch[2] : null;
+    const criadoLinha = 'Criado ' + (criador ? 'por ' + esc(criador) + ' ' : '') + '· ' + fmtDateTime(t.createdAt);
+    const corEstado = STATUS_COLOR[t.status] || '#5C6576';
+    const lblStyle = 'font-size:10px;letter-spacing:.16em;text-transform:uppercase;color:#8B95A5;margin:0 0 6px 2px;font-weight:600';
+    const selStyle = (cor) => `width:100%;padding:11px 12px;border-radius:12px;border:1px solid ${cor}66;background:linear-gradient(135deg,rgba(255,255,255,0.05),rgba(255,255,255,0.01)),#0E1219;color:${cor};font-size:14px;font-weight:600;font-family:inherit;color-scheme:dark;box-shadow:inset 0 1px 0 rgba(255,255,255,0.05),0 0 14px -8px ${cor}`;
+
     body.innerHTML = `
-      <div style="display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-bottom:10px">
-        ${STATUSES.map(s => `
-          <button class="dm-t-status-btn" data-s="${esc(s)}" style="padding:9px 4px;border-radius:9px;font-size:11.5px;font-weight:600;cursor:pointer;font-family:inherit;
-            border:1px solid ${t.status===s ? STATUS_COLOR[s] : 'rgba(255,255,255,0.08)'};
-            background:${t.status===s ? STATUS_COLOR[s]+'22' : '#181D26'};
-            color:${t.status===s ? STATUS_COLOR[s] : '#8B95A5'}">${esc(s)}</button>
-        `).join('')}
+      <div style="position:relative;overflow:hidden;border:1px solid rgba(255,255,255,0.09);border-radius:18px;padding:18px 16px 14px;margin-bottom:12px;background:radial-gradient(120% 90% at 100% 0%,rgba(91,141,239,0.14),transparent 60%),linear-gradient(135deg,rgba(255,255,255,0.05),rgba(255,255,255,0.01)),#0E1219;box-shadow:inset 0 1px 0 rgba(255,255,255,0.05),0 18px 36px -22px #000">
+        <div style="position:absolute;left:0;right:0;top:0;height:2px;background:${corEstado};box-shadow:0 0 12px ${corEstado}"></div>
+        <div style="display:flex;align-items:baseline;gap:10px;flex-wrap:wrap">
+          <span style="font-family:'DM Mono',monospace;font-size:13px;color:#8DB4FF;letter-spacing:.04em;flex-shrink:0">#${number}</span>
+          <span style="font-size:19px;font-weight:700;color:#F2F4F7;line-height:1.25;letter-spacing:-.01em">${esc(t.title)}</span>
+        </div>
+        <div style="font-size:11.5px;color:#5C6576;margin-top:8px">${criadoLinha}</div>
       </div>
-      <select id="dm-t-category" style="width:100%;padding:9px 11px;margin-bottom:16px;border-radius:9px;border:1px solid rgba(255,255,255,0.08);background:#181D26;color:#F2F4F7;font-size:13px;font-family:inherit">
-        <option value="">Sem categoria</option>
-        ${CATEGORIES.map(c => `<option value="${esc(c)}" ${t.category===c?'selected':''}>${(CAT_ICON[c]||'')+' '+c}</option>`).join('')}
-      </select>
+
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:12px">
+        <div>
+          <div style="${lblStyle}">Estado</div>
+          <select id="dm-t-status" style="${selStyle(corEstado)}">
+            ${STATUSES.map(s => `<option value="${esc(s)}" ${t.status===s?'selected':''}>${esc(s)}</option>`).join('')}
+          </select>
+        </div>
+        <div>
+          <div style="${lblStyle}">Tipo</div>
+          <select id="dm-t-category" style="${selStyle('#8B95A5')}">
+            <option value="">Sem tipo</option>
+            ${CATEGORIES.map(c => `<option value="${esc(c)}" ${t.category===c?'selected':''}>${(CAT_ICON[c]||'')+' '+c}</option>`).join('')}
+          </select>
+        </div>
+      </div>
+
       ${(t.status===STATUSES[1]||t.status===STATUSES[2]) ? `
-      <div style="display:flex;align-items:center;gap:6px;margin:-8px 0 16px">
-        <span style="font-size:13px;flex-shrink:0">🔔</span>
-        <select id="dm-t-lem-dias" style="flex:1;min-width:0;padding:9px 8px;border-radius:9px;border:1px solid rgba(255,255,255,0.08);background:#181D26;color:#F2F4F7;font-size:13px;font-family:inherit">
-          <option value="0" ${!t.lembrete?'selected':''}>Desligado</option>
-          <option value="1" ${t.lembrete&&t.lembrete.dias===1?'selected':''}>Todos os dias</option>
-          <option value="3" ${t.lembrete&&t.lembrete.dias===3?'selected':''}>A cada 3 dias</option>
-          <option value="7" ${t.lembrete&&t.lembrete.dias===7?'selected':''}>Semanal</option>
-        </select>
-        <input id="dm-t-lem-hora" type="time" value="${t.lembrete ? String(t.lembrete.hora).padStart(2,'0')+':00' : '09:00'}" style="width:112px;padding:9px 8px;border-radius:9px;border:1px solid rgba(255,255,255,0.08);background:#181D26;color:#F2F4F7;font-size:13px;font-family:inherit;color-scheme:dark">
-        <button id="dm-t-lem-ok" title="Guardar lembrete" aria-label="Guardar lembrete" style="width:40px;height:38px;flex-shrink:0;border:none;border-radius:9px;background:#D2A13A;color:#1a1305;font-size:16px;font-weight:700;cursor:pointer">✓</button>
+      <div style="position:relative;overflow:hidden;border:1px solid rgba(255,255,255,0.08);border-radius:14px;padding:12px 12px 12px;margin-bottom:14px;background:linear-gradient(135deg,rgba(255,255,255,0.04),rgba(255,255,255,0.01)),#0E1219">
+        <div style="${lblStyle};margin-bottom:8px">🔔 Lembrete</div>
+        <div style="display:flex;align-items:center;gap:6px">
+          <select id="dm-t-lem-dias" style="flex:1;min-width:0;padding:10px 8px;border-radius:10px;border:1px solid rgba(255,255,255,0.08);background:#181D26;color:#F2F4F7;font-size:13px;font-family:inherit;color-scheme:dark">
+            <option value="0" ${!t.lembrete?'selected':''}>Desligado</option>
+            <option value="1" ${t.lembrete&&t.lembrete.dias===1?'selected':''}>Todos os dias</option>
+            <option value="3" ${t.lembrete&&t.lembrete.dias===3?'selected':''}>A cada 3 dias</option>
+            <option value="7" ${t.lembrete&&t.lembrete.dias===7?'selected':''}>Semanal</option>
+          </select>
+          <input id="dm-t-lem-hora" type="time" value="${t.lembrete ? String(t.lembrete.hora).padStart(2,'0')+':00' : '09:00'}" style="width:110px;padding:10px 8px;border-radius:10px;border:1px solid rgba(255,255,255,0.08);background:#181D26;color:#F2F4F7;font-size:13px;font-family:inherit;color-scheme:dark">
+          <button id="dm-t-lem-ok" title="Guardar lembrete" aria-label="Guardar lembrete" style="width:40px;height:38px;flex-shrink:0;border:none;border-radius:10px;background:linear-gradient(135deg,#8DB4FF,#5B8DEF);color:#0A0D12;font-size:16px;font-weight:700;cursor:pointer;box-shadow:0 0 14px -4px rgba(91,141,239,0.7)">✓</button>
+        </div>
       </div>` : ''}
-      <div style="font-size:16px;font-weight:600;color:#F2F4F7;margin-bottom:6px">${esc(t.title)}</div>
-      <div style="display:flex;flex-wrap:wrap;gap:5px;margin-bottom:8px">
-        ${statusPill(t.status)}
-        ${catPill(t.category)}
-      </div>
-      ${(() => {
-        const m = t.body.match(/^([\s\S]*?)\n*_Criado por (.+?) a partir da app DC Family\._\s*$/);
-        const cleanBody = m ? m[1].trim() : t.body;
-        const creator = m ? m[2] : null;
-        const createdLine = 'Criado ' + (creator ? 'por ' + esc(creator) + ' ' : '') + '· ' + fmtDateTime(t.createdAt);
-        return `<div style="font-size:11.5px;color:#5C6576;margin-bottom:14px">${createdLine}</div>` +
-               (cleanBody ? `<div style="font-size:13.5px;color:#B8C0CC;white-space:pre-wrap;line-height:1.5;margin-bottom:18px">${renderRich(cleanBody)}</div>` : '');
-      })()}
+
+      ${corpo ? `<div style="border:1px solid rgba(255,255,255,0.06);border-radius:14px;padding:14px 14px;margin-bottom:18px;background:#0E1219;font-size:13.5px;color:#B8C0CC;white-space:pre-wrap;line-height:1.55">${renderRich(corpo)}</div>` : ''}
       ${commentsHTML}
       <div style="margin-top:16px">
         <textarea id="dm-t-reply" placeholder="Escrever uma resposta…" rows="3" style="width:100%;padding:11px;border-radius:9px;border:1px solid rgba(255,255,255,0.08);background:#181D26;color:#F2F4F7;font-size:14px;font-family:inherit;resize:vertical;box-sizing:border-box;margin-bottom:8px"></textarea>
@@ -303,30 +341,26 @@ const Tickets = (() => {
     let selectedStatus = t.status;
     let statusChanged = false;
 
-    function paintStatusButtons(){
-      body.querySelectorAll('.dm-t-status-btn').forEach(b => {
-        const s = b.dataset.s;
-        const active = s === selectedStatus;
-        b.style.border = '1px solid ' + (active ? STATUS_COLOR[s] : 'rgba(255,255,255,0.08)');
-        b.style.background = active ? STATUS_COLOR[s]+'22' : '#181D26';
-        b.style.color = active ? STATUS_COLOR[s] : '#8B95A5';
-      });
-    }
-
-    body.querySelectorAll('.dm-t-status-btn').forEach(btn => {
-      btn.onclick = () => {
-        selectedStatus = btn.dataset.s;
-        statusChanged = (selectedStatus !== t.status);
-        paintStatusButtons();
-      };
-    });
+    document.getElementById('dm-t-status').onchange = async (e) => {
+      const novo = e.target.value;
+      const msgEl = document.getElementById('dm-t-detail-msg');
+      e.target.disabled = true;
+      const res = await api('setStatus', { number, status: novo }, 'POST');
+      e.target.disabled = false;
+      if (res.ok) { renderDetail(number); }
+      else {
+        e.target.value = t.status;
+        msgEl.style.color = '#FF6B5E';
+        msgEl.textContent = 'Erro: ' + (res.error || 'desconhecido');
+      }
+    };
 
     document.getElementById('dm-t-category').onchange = async (e) => {
       const val = e.target.value;
       e.target.disabled = true;
       const res = val
         ? await api('setCategory', { number, category: val }, 'POST')
-        : { ok: true }; // "Sem categoria" — não há ação de remover; fica como está no GitHub
+        : { ok: true }; // "Sem tipo" — não há ação de remover; fica como está no GitHub
       e.target.disabled = false;
       if (!res.ok) document.getElementById('dm-t-detail-msg').textContent = 'Erro: ' + (res.error||'desconhecido');
     };
