@@ -238,7 +238,7 @@ body{
     </section>
 
     <section id="tab-sxr8" class="tab">
-      <div class="info-bar" id="sxr8-info"></div>
+      <div id="sxr8-info"></div>
       <div class="owner-list" id="sxr8-owners"></div>
       <div class="card">
         <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:14px">
@@ -283,7 +283,7 @@ body{
     </section>
 
     <section id="tab-stocks" class="tab">
-      <div class="info-bar" id="stocks-info"></div>
+      <div id="stocks-info"></div>
       <div class="owner-list" id="stocks-holdings"></div>
       <div class="card">
         <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px">
@@ -425,6 +425,22 @@ function renderAllocation(c,stocks){
 }
 
 /* ── SXR8 ── */
+// Mesmo layout do Global/Bitcoin: lucro/perda em grande, investido e valor atual.
+function pnlHeroHTML(inv, val){
+  const p = val - inv;
+  const pc = inv ? (p / inv) * 100 : 0;
+  const up = p >= 0;
+  return `<div class="hero ${up?'up':'down'}">
+      <div class="hero-label">Lucro / perda</div>
+      <div class="hero-value ${up?'up':'down'}">${sgn(p)}</div>
+      <div class="hero-sub"><span class="hero-pct ${up?'up':'down'}">${pct(pc)}</span><span>·</span><span>${eur(val)} atual</span></div>
+    </div>
+    <div class="stat-row">
+      <div class="stat-chip"><div class="stat-chip-label">Investido</div><div class="stat-chip-value">${eur(inv)}</div></div>
+      <div class="stat-chip"><div class="stat-chip-label">Valor atual</div><div class="stat-chip-value">${eur(val)}</div></div>
+    </div>`;
+}
+
 function renderSXR8(d){
   const c=d.calc;
   const owners=['DM','LCD','RCD'];
@@ -433,11 +449,7 @@ function renderSXR8(d){
   const totP=totV-totI;
   const totShares=owners.reduce((s,o)=>s+(c.xtbOwners[o]?.shares||0),0);
 
-  $('sxr8-info').innerHTML=`
-    <div class="info-chip"><div class="info-label">Investido</div><div class="info-value">${eur(totI)}</div></div>
-    <div class="info-chip"><div class="info-label">Valor Atual</div><div class="info-value">${eur(totV)}</div></div>
-    <div class="info-chip pnl"><div class="info-label">P&amp;L</div><div class="info-value ${cl(totP)}">${sgn(totP)}<span style="font-size:0.72em;opacity:0.8;margin-left:4px">(${pct((totP/totI)*100)})</span></div></div>
-    <div class="info-chip"><div class="info-label">Preço Médio</div><div class="info-value">€${(totI/totShares).toLocaleString('pt-PT',{minimumFractionDigits:2,maximumFractionDigits:2})}</div></div>`;
+  $('sxr8-info').innerHTML=pnlHeroHTML(totI,totV);
 
   $('sxr8-owners').innerHTML=owners.map(o=>{
     const ow=c.xtbOwners[o]; if(!ow) return '';
@@ -522,11 +534,7 @@ function renderStocks(d){
     dc('chart-st-bar');dc('chart-st-cum');return;
   }
   const noPrice=hs.filter(h=>h.noPrice).map(h=>h.ticker);
-  info.innerHTML=`
-    <div class="info-chip"><div class="info-label">Investido</div><div class="info-value">${eur(st.inv)}</div></div>
-    <div class="info-chip"><div class="info-label">Valor Atual</div><div class="info-value">${eur(st.val)}</div></div>
-    <div class="info-chip pnl"><div class="info-label">P&amp;L</div><div class="info-value ${cl(st.pnl)}">${sgn(st.pnl)}<span style="font-size:0.72em;opacity:0.8;margin-left:4px">(${pct(st.pnlPct)})</span></div></div>
-    <div class="info-chip"><div class="info-label">Posições</div><div class="info-value">${hs.length}</div></div>`;
+  info.innerHTML=pnlHeroHTML(st.inv,st.val);
 
   list.innerHTML=hs.map((h,i)=>`<div class="owner-card" style="--owner-c:${stockColor(i)}">
       <div class="owner-header" onclick="toggleOwner(this)">
