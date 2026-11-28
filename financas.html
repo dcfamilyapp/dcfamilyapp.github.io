@@ -740,7 +740,26 @@ function qeRenderSuggChips(){
   qeBindDrag(box, keys => qeDropSugg(keys));
 }
 
-// Arrastar direto: manter premido ~200 ms sobre qualquer chip e mover
+// Arrastar tipo ecrã inicial do iPhone: premir, o chip "levanta-se" e segue o dedo;
+// os outros deslizam para abrir espaço.
+function qeFlip(box, fn){
+  const items = [...box.querySelectorAll('[data-drag]')];
+  const antes = new Map(items.map(x => [x, x.getBoundingClientRect()]));
+  fn();
+  items.forEach(x => {
+    const a0 = antes.get(x), b0 = x.getBoundingClientRect();
+    const dx = a0.left - b0.left, dy = a0.top - b0.top;
+    if (!dx && !dy) return;
+    x.style.transition = 'none';
+    x.style.transform = `translate(${dx}px,${dy}px)`;
+  });
+  void box.offsetHeight;
+  items.forEach(x => {
+    x.style.transition = 'transform 180ms ease';
+    x.style.transform = '';
+  });
+}
+
 function qeBindDrag(box, onDrop){
   if (!box._dragBound) {
     box._dragBound = true;
@@ -768,12 +787,25 @@ function qeBindDrag(box, onDrop){
         cancelar();
         try { el.setPointerCapture(pid); } catch (_) {}
         _qeDragEl = el;
-        el.style.opacity = '0.6';
-        el.style.transform = 'scale(1.08)';
-        el.style.zIndex = '5';
+        const r0 = el.getBoundingClientRect();
+        const offX = sx - r0.left, offY = sy - r0.top;
+        const ghost = el.cloneNode(true);
+        ghost.removeAttribute('data-drag');
+        ghost.removeAttribute('onclick');
+        Object.assign(ghost.style, {
+          position: 'fixed', left: r0.left + 'px', top: r0.top + 'px',
+          width: r0.width + 'px', height: r0.height + 'px', margin: '0',
+          zIndex: '9999', pointerEvents: 'none', transition: 'none',
+          transform: 'scale(1.08)', opacity: '0.95',
+          boxShadow: '0 12px 28px rgba(0,0,0,0.5), 0 0 16px rgba(210,161,58,0.4)',
+        });
+        document.body.appendChild(ghost);
+        el.style.visibility = 'hidden';
         if (navigator.vibrate) navigator.vibrate(12);
         let mudou = false;
         const mover = m => {
+          ghost.style.left = (m.clientX - offX) + 'px';
+          ghost.style.top = (m.clientY - offY) + 'px';
           const outros = [...box.querySelectorAll('[data-drag]')].filter(x => x !== el);
           let alvo = null, dmin = Infinity;
           outros.forEach(x => {
@@ -785,13 +817,17 @@ function qeBindDrag(box, onDrop){
           const r = alvo.getBoundingClientRect();
           const esquerda = m.clientX < r.left + r.width / 2;
           const destino = esquerda ? alvo : alvo.nextSibling;
-          if (destino !== el && destino !== el.nextSibling) { box.insertBefore(el, destino); mudou = true; }
+          if (destino !== el && destino !== el.nextSibling) {
+            qeFlip(box, () => box.insertBefore(el, destino));
+            mudou = true;
+          }
         };
         const largar = () => {
           el.removeEventListener('pointermove', mover);
           el.removeEventListener('pointerup', largar);
           el.removeEventListener('pointercancel', largar);
-          el.style.opacity = ''; el.style.transform = ''; el.style.zIndex = '';
+          ghost.remove();
+          el.style.visibility = '';
           _qeDragEl = null;
           _qeLastDrag = Date.now();
           if (mudou) onDrop([...box.querySelectorAll('[data-drag]')].map(x => x.dataset.drag));
@@ -799,7 +835,7 @@ function qeBindDrag(box, onDrop){
         el.addEventListener('pointermove', mover);
         el.addEventListener('pointerup', largar);
         el.addEventListener('pointercancel', largar);
-      }, 200);
+      }, 150);
     });
   });
 }
