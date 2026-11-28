@@ -26,9 +26,9 @@
   --bg:#0A0D12; --surface:#12161D; --surface2:#181D26; --surface3:#212938;
   --border:rgba(255,255,255,0.08); --border-soft:rgba(255,255,255,0.05);
   --text:#F2F4F7; --muted:#8B95A5; --muted2:#5C6576;
-  --gold:#D2A13A; --gold-light:#F4D27A;
+  --gold:#34D399; --gold-light:#6EE7B7;
   --mint:#34D399; --coral:#FF6B5E;
-  --sapphire:#5B8DEF; --violet:#A78BFA; --amber:#F0A93A;
+  --sapphire:#5B8DEF; --violet:#A78BFA; --amber:#34D399;
   --r:16px; --r-sm:10px;
 }
 *,*::before,*::after{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
@@ -184,7 +184,7 @@ body{
     <div class="card">
       <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:14px">
         <div class="card-title" style="margin-bottom:0">ÚLTIMOS CARREGAMENTOS</div>
-        <button onclick="openAdd()" style="background:#D2A13A;border:none;border-radius:8px;color:#1a1305;font-size:12px;font-weight:700;padding:6px 12px;cursor:pointer;font-family:inherit">+ Adicionar</button>
+        <button onclick="openAdd()" style="background:#34D399;border:none;border-radius:8px;color:#1a1305;font-size:12px;font-weight:700;padding:6px 12px;cursor:pointer;font-family:inherit">+ Adicionar</button>
       </div>
       <div id="recentes-list" style="color:var(--muted);font-size:13px">A carregar…</div>
     </div>
@@ -280,7 +280,7 @@ function onData(d){
 function renderChart(monthly){
   const labels=monthly.map(m=>m.label);
   const ds=[
-    {label:'Gasto',type:'bar',data:monthly.map(m=>m.gasto),backgroundColor:'#F0A93Acc',borderRadius:5,maxBarThickness:28,yAxisID:'y'},
+    {label:'Gasto',type:'bar',data:monthly.map(m=>m.gasto),backgroundColor:'#34D399cc',borderRadius:5,maxBarThickness:28,yAxisID:'y'},
     {label:'kWh',type:'line',data:monthly.map(m=>m.kwh),borderColor:'#5B8DEF',backgroundColor:'#5B8DEF',
       borderWidth:2,pointRadius:3,pointBackgroundColor:'#5B8DEF',tension:0.3,yAxisID:'y1'},
   ];
@@ -378,7 +378,7 @@ function editPrecoGasolina(){
       <label style="font-size:11px;text-transform:uppercase;letter-spacing:.05em;color:var(--muted)">Consumo Maximus (kWh/100km)</label>
       <input id="gas-ev" type="number" step="0.1" inputmode="decimal" value="${getConsEV()}"
         style="width:100%;padding:10px;margin:6px 0 20px;border-radius:9px;border:1px solid rgba(255,255,255,0.08);background:#181D26;color:#F2F4F7;font-size:14px;font-family:inherit">
-      <button onclick="saveGasolina()" style="width:100%;padding:14px;border:none;border-radius:12px;background:#D2A13A;color:#1a1305;font-weight:700;font-size:15px;cursor:pointer;font-family:inherit">Guardar</button>
+      <button onclick="saveGasolina()" style="width:100%;padding:14px;border:none;border-radius:12px;background:#34D399;color:#1a1305;font-weight:700;font-size:15px;cursor:pointer;font-family:inherit">Guardar</button>
     </div>
   </div>`);
 }
@@ -500,7 +500,7 @@ function modalHTML(s){
         <div style="display:flex;gap:6px">
           <input id="cm-fav-new" type="text" placeholder="Adicionar favorito…"
             style="flex:1;padding:8px 10px;border-radius:8px;border:1px solid rgba(255,255,255,0.08);background:#181D26;color:#F2F4F7;font-size:13px;font-family:inherit">
-          <button type="button" onclick="addFavCarregador()" style="padding:8px 12px;border:none;border-radius:8px;background:#D2A13A;color:#1a1305;font-weight:700;font-size:13px;cursor:pointer;font-family:inherit">+</button>
+          <button type="button" onclick="addFavCarregador()" style="padding:8px 12px;border:none;border-radius:8px;background:#34D399;color:#1a1305;font-weight:700;font-size:13px;cursor:pointer;font-family:inherit">+</button>
         </div>
       </div>
 
@@ -558,7 +558,7 @@ function modalHTML(s){
 
       <label style="display:flex;align-items:center;gap:8px;margin-bottom:14px;cursor:pointer">
         <input id="cm-carga-total" type="checkbox" ${v.cargaTotal?'checked':''}
-          style="width:18px;height:18px;accent-color:#D2A13A">
+          style="width:18px;height:18px;accent-color:#34D399">
         <span style="font-size:13px;color:#F2F4F7">Carga completa (100%)</span>
       </label>
 
@@ -568,7 +568,7 @@ function modalHTML(s){
 
       <div id="cm-msg" style="font-size:12.5px;color:var(--coral);min-height:16px;margin-bottom:10px;text-align:center"></div>
       <button onclick="submitModal(${isEdit?1:0})" id="cm-submit"
-        style="width:100%;padding:14px;border:none;border-radius:12px;background:#D2A13A;color:#1a1305;font-weight:700;font-size:15px;cursor:pointer;font-family:inherit">
+        style="width:100%;padding:14px;border:none;border-radius:12px;background:#34D399;color:#1a1305;font-weight:700;font-size:15px;cursor:pointer;font-family:inherit">
         ${isEdit?'Guardar alterações':'Adicionar carregamento'}
       </button>
     </div>
