@@ -260,6 +260,16 @@ const Tickets = (() => {
         <option value="">Sem categoria</option>
         ${CATEGORIES.map(c => `<option value="${esc(c)}" ${t.category===c?'selected':''}>${(CAT_ICON[c]||'')+' '+c}</option>`).join('')}
       </select>
+      ${(t.status===STATUSES[1]||t.status===STATUSES[2]) ? `
+      <div style="display:flex;align-items:center;gap:8px;margin:-8px 0 16px">
+        <span style="font-size:12.5px;color:#8B95A5;flex-shrink:0">🔔 Lembrar</span>
+        <select id="dm-t-lembrete" style="flex:1;padding:9px 11px;border-radius:9px;border:1px solid rgba(255,255,255,0.08);background:#181D26;color:#F2F4F7;font-size:13px;font-family:inherit">
+          <option value="0" ${!t.lembrete?'selected':''}>Desligado</option>
+          <option value="24" ${t.lembrete===24?'selected':''}>Todos os dias</option>
+          <option value="72" ${t.lembrete===72?'selected':''}>A cada 3 dias</option>
+          <option value="168" ${t.lembrete===168?'selected':''}>Semanal</option>
+        </select>
+      </div>` : ''}
       <div style="font-size:16px;font-weight:600;color:#F2F4F7;margin-bottom:6px">${esc(t.title)}</div>
       <div style="display:flex;flex-wrap:wrap;gap:5px;margin-bottom:8px">
         ${statusPill(t.status)}
@@ -317,6 +327,18 @@ const Tickets = (() => {
         : { ok: true }; // "Sem categoria" — não há ação de remover; fica como está no GitHub
       e.target.disabled = false;
       if (!res.ok) document.getElementById('dm-t-detail-msg').textContent = 'Erro: ' + (res.error||'desconhecido');
+    };
+
+    const lemSel = document.getElementById('dm-t-lembrete');
+    if (lemSel) lemSel.onchange = async (e) => {
+      const msgEl = document.getElementById('dm-t-detail-msg');
+      e.target.disabled = true;
+      const res = await api('ticketLembrete', { number, horas: e.target.value }, 'POST');
+      e.target.disabled = false;
+      msgEl.style.color = res.ok ? '#34D399' : '#FF6B5E';
+      msgEl.textContent = res.ok
+        ? (e.target.value === '0' ? 'Lembrete desligado.' : 'Lembrete ativado.')
+        : 'Erro: ' + (res.error || 'desconhecido');
     };
 
     pendingFile = null;
