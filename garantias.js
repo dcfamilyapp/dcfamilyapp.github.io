@@ -63,6 +63,18 @@ const Garantias = (() => {
     }
   }
 
+  function iconeCategoria(cat){
+    const c = String(cat || '').toLowerCase();
+    if (c.indexOf('tecn') !== -1 || c.indexOf('inform') !== -1) return '💻';
+    if (c.indexOf('casa') !== -1) return '🏠';
+    if (c.indexOf('auto') !== -1 || c.indexOf('carro') !== -1 || c.indexOf('moto') !== -1) return '🚗';
+    if (c.indexOf('eletro') !== -1) return '🧺';
+    if (c.indexOf('telem') !== -1 || c.indexOf('telef') !== -1 || c.indexOf('phone') !== -1) return '📱';
+    if (c.indexOf('vest') !== -1 || c.indexOf('roupa') !== -1) return '👕';
+    if (c.indexOf('saúde') !== -1 || c.indexOf('saude') !== -1) return '🩺';
+    return '🛡️';
+  }
+
   function renderGarantias(list){
     const body = document.getElementById('dm-g-body');
     if (!list.length) {
@@ -73,18 +85,31 @@ const Garantias = (() => {
       </div>`;
       return;
     }
-    body.innerHTML = list.map(g => {
-      const { cor, label, pct } = estadoCor(g.diasRestantes, g.duracaoAnos);
-      return `<div onclick="Garantias._openDetail(${JSON.stringify(g).replace(/"/g,'&quot;')})" style="background:#12161D;border:1px solid rgba(255,255,255,0.08);border-radius:16px;padding:16px;margin-bottom:10px;cursor:pointer">
-        <div style="display:flex;align-items:flex-start;justify-content:space-between;gap:8px">
-          <div style="min-width:0">
-            <div style="font-size:15px;font-weight:700;margin-bottom:4px;color:#F2F4F7">${g.nome}${g.tipo && g.tipo!=='Geral' ? ` <span style="font-size:11px;font-weight:500;color:#F0A93A;background:rgba(240,169,58,0.15);padding:2px 6px;border-radius:8px">${g.tipo}</span>` : ''}</div>
-            <div style="font-size:12px;color:#8B95A5;margin-bottom:10px">${g.categoria}${g.categoria?' · ':''}Comprado em ${g.dataCompra} · ${g.duracaoAnos} ano${g.duracaoAnos>1?'s':''}</div>
-          </div>
-          <div style="font-size:11px;color:#5C6576;flex-shrink:0;text-align:right">até ${g.dataFim}</div>
+    // Agrupa por categoria, com um ícone e um cabeçalho por secção
+    const grupos = {};
+    list.forEach(g => { const k = g.categoria || 'Sem categoria'; (grupos[k] = grupos[k] || []).push(g); });
+    body.innerHTML = Object.keys(grupos).sort().map(cat => {
+      const itens = grupos[cat];
+      return `<div style="margin-bottom:16px">
+        <div style="display:flex;align-items:center;gap:8px;margin:0 2px 8px">
+          <span style="width:26px;height:26px;border-radius:8px;display:inline-flex;align-items:center;justify-content:center;font-size:13px;background:rgba(52,211,153,0.12);border:1px solid rgba(52,211,153,0.3);flex-shrink:0">${iconeCategoria(cat)}</span>
+          <span style="font-size:10.5px;letter-spacing:.16em;text-transform:uppercase;color:#8B95A5;font-weight:600">${cat}</span>
+          <span style="margin-left:auto;font-family:'DM Mono',monospace;font-size:11px;color:#6EE7B7">${itens.length}</span>
         </div>
-        <div style="font-size:12px;font-weight:600;margin-bottom:6px;color:${cor}">${label}</div>
-        <div style="height:6px;background:#212938;border-radius:3px;overflow:hidden"><div style="height:6px;border-radius:3px;width:${Math.min(pct,100)}%;background:${cor}"></div></div>
+        ${itens.map(g => {
+          const { cor, label, pct } = estadoCor(g.diasRestantes, g.duracaoAnos);
+          return `<div onclick="Garantias._openDetail(${JSON.stringify(g).replace(/"/g,'&quot;')})" style="display:flex;align-items:center;gap:10px;padding:10px 12px;border-radius:13px;border:1px solid rgba(255,255,255,0.07);background:linear-gradient(135deg,rgba(255,255,255,0.05),rgba(255,255,255,0.01)),#0E1219;margin-bottom:7px;cursor:pointer">
+            <div style="width:3px;align-self:stretch;border-radius:3px;background:${cor};box-shadow:0 0 8px ${cor};flex-shrink:0"></div>
+            <div style="min-width:0;flex:1">
+              <div style="font-size:13px;font-weight:600;color:#F2F4F7;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${g.nome}${g.tipo && g.tipo!=='Geral' ? ` <span style="font-size:10px;font-weight:500;color:#F0A93A;background:rgba(240,169,58,0.15);padding:1px 5px;border-radius:6px;margin-left:4px">${g.tipo}</span>` : ''}</div>
+              <div style="font-size:10.5px;color:#5C6576;margin-top:2px">até ${g.dataFim}</div>
+            </div>
+            <div style="text-align:right;flex-shrink:0">
+              <div style="font-family:'DM Mono',monospace;font-size:11.5px;font-weight:500;color:${cor}">${label}</div>
+              <div style="height:3px;width:64px;background:#212938;border-radius:2px;margin-top:5px;overflow:hidden"><div style="height:3px;border-radius:2px;width:${Math.min(pct,100)}%;background:${cor}"></div></div>
+            </div>
+          </div>`;
+        }).join('')}
       </div>`;
     }).join('');
   }
