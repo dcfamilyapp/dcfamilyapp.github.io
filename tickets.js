@@ -215,7 +215,6 @@ const Tickets = (() => {
     const secao = (titulo, n) => `<div style="display:flex;align-items:center;gap:8px;font-size:10.5px;font-weight:600;text-transform:uppercase;letter-spacing:.16em;color:#8B95A5;margin:4px 2px 10px">${titulo}${n ? ` <span style="font-family:'DM Mono',monospace;color:#8DB4FF">${n}</span>` : ''}</div>`;
 
     body.innerHTML = `
-      ${resumoHTML}
       ${secao('Em aberto', abertos.length)}
       ${abertos.length ? tableWrap(abertos.map(rowHTML).join('')) : '<div style="color:#5C6576;font-size:12.5px;padding:10px 0 18px">Nada em aberto.</div>'}
 
