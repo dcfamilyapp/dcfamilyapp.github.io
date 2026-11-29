@@ -41,9 +41,9 @@ const Tickets = (() => {
 
   function shellHTML(){
     return `
-    <div id="dm-ticket" style="position:fixed;inset:0;background:#0A0D12;z-index:9998;display:flex;flex-direction:column;font-family:'DM Sans',sans-serif">
-      <div id="dm-t-header" style="display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:8px;padding:calc(18px + env(safe-area-inset-top)) 16px 14px;border-bottom:1px solid rgba(255,255,255,0.06)">
-        <button id="dm-t-back" aria-label="Voltar" style="display:none;align-items:center;gap:6px;flex-shrink:0;padding:7px 12px 7px 9px;border-radius:12px;border:1px solid rgba(255,255,255,0.12);background:linear-gradient(135deg,rgba(255,255,255,0.07),rgba(255,255,255,0.01)),#0E1219;color:#C9D1DC;font-size:13px;font-weight:600;font-family:inherit;cursor:pointer;justify-self:start;box-shadow:inset 0 1px 0 rgba(255,255,255,0.06)"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M15 18l-6-6 6-6"/></svg>Voltar</button>
+    <div id="dm-ticket" style="position:fixed;inset:0;background:#0A0D12;z-index:9998;display:flex;flex-direction:column;font-family:'DM Sans',sans-serif;padding-top:max(56px,calc(env(safe-area-inset-top) + 16px))">
+      <div id="dm-t-header" style="display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:8px;padding:0 16px 14px;border-bottom:1px solid rgba(255,255,255,0.06)">
+        <button id="dm-t-back" aria-label="Voltar" style="display:inline-flex;visibility:hidden;align-items:center;gap:6px;flex-shrink:0;padding:7px 12px 7px 9px;border-radius:12px;border:1px solid rgba(255,255,255,0.12);background:linear-gradient(135deg,rgba(255,255,255,0.07),rgba(255,255,255,0.01)),#0E1219;color:#C9D1DC;font-size:13px;font-weight:600;font-family:inherit;cursor:pointer;justify-self:start;box-shadow:inset 0 1px 0 rgba(255,255,255,0.06)"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M15 18l-6-6 6-6"/></svg>Voltar</button>
         <div id="dm-t-title" style="display:flex;align-items:center;justify-content:center;gap:12px;font-size:26px;font-weight:700;color:#A78BFA;letter-spacing:-.01em;line-height:1.1;min-width:0"></div>
         <button id="dm-t-close" aria-label="Início" title="Início" style="justify-self:end;width:38px;height:38px;border-radius:12px;display:inline-flex;align-items:center;justify-content:center;background:linear-gradient(135deg,rgba(255,255,255,0.07),rgba(255,255,255,0.01)),#0E1219;border:1px solid rgba(255,255,255,0.12);color:#C9D1DC;cursor:pointer;box-shadow:inset 0 1px 0 rgba(255,255,255,0.06)"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 11l9-8 9 8"/><path d="M5 10v10h14V10"/></svg></button>
       </div>
@@ -100,7 +100,7 @@ const Tickets = (() => {
   function setChrome({ title, back, showNew, semCabecalho }){
     document.getElementById('dm-t-header').style.display = semCabecalho ? 'none' : 'grid';
     document.getElementById('dm-t-title').innerHTML = `<span style="width:40px;height:40px;border-radius:13px;flex-shrink:0;display:inline-flex;align-items:center;justify-content:center;color:#A78BFA;border:1px solid rgba(167,139,250,0.4);background:radial-gradient(120% 120% at 100% 0%,rgba(167,139,250,0.22),transparent 60%),#0E1219;box-shadow:0 0 18px -6px rgba(167,139,250,0.7)">${TICKET_ICON}</span><span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(title)}</span>`;
-    document.getElementById('dm-t-back').style.display = back ? 'inline-flex' : 'none';
+    document.getElementById('dm-t-back').style.visibility = back ? 'visible' : 'hidden';
     document.getElementById('dm-t-new').style.display = showNew ? 'inline-flex' : 'none';
   }
 
