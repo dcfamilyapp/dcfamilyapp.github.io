@@ -33,7 +33,9 @@ const Tickets = (() => {
 
   const STATUSES = ['Novo', 'Pendente', 'Em Progresso', 'Resolvido'];
   const STATUS_COLOR = { 'Novo':'#A78BFA', 'Pendente':'#F0A93A', 'Em Progresso':'#5B8DEF', 'Resolvido':'#34D399' };
-  const CATEGORIES = ['Casa', 'Família', 'Saúde', 'Website'];
+  const CATEGORIAS_BASE = ['Casa', 'Família', 'Saúde', 'Website'];
+  let CATEGORIES = CATEGORIAS_BASE.slice();
+  const OPCAO_NOVA = '__nova__';
   const CAT_COLOR  = { 'Casa':'#F0A93A', 'Família':'#FF6B5E', 'Saúde':'#34D399', 'Website':'#5B8DEF' };
   const CAT_ICON   = { 'Casa':'🏠', 'Família':'👨‍👩‍👧‍👦', 'Saúde':'🩺', 'Website':'🌐' };
 
@@ -258,6 +260,30 @@ const Tickets = (() => {
   }
 
   // ── Detalhe ──
+  // Carrega as categorias criadas pela app (além das base)
+  async function carregarCategorias(){
+    try {
+      const d = await api('ticketCategorias', {});
+      if (d.ok && d.categorias) {
+        CATEGORIES = CATEGORIAS_BASE.concat(d.categorias.map(c => c.nome).filter(n => CATEGORIAS_BASE.indexOf(n) === -1));
+        d.categorias.forEach(c => { CAT_ICON[c.nome] = c.icone || '🏷️'; });
+      }
+    } catch (e) { /* sem categorias extra: fica só as base */ }
+  }
+  function opcoesCategoria(atual){
+    return CATEGORIES.map(c => `<option value="${esc(c)}" ${atual===c?'selected':''}>${(CAT_ICON[c]||'')+' '+c}</option>`).join('')
+      + `<option value="${OPCAO_NOVA}">＋ Nova categoria…</option>`;
+  }
+  async function criarCategoria(){
+    const nome = prompt('Nome da nova categoria:');
+    if (nome === null || !nome.trim()) return null;
+    const icone = prompt('Ícone (emoji, opcional):', '🏷️');
+    const res = await api('criarCategoria', { nome: nome.trim(), icone: (icone || '').trim() || '🏷️' }, 'POST');
+    if (!res.ok) { alert('Erro: ' + (res.error || 'desconhecido')); return null; }
+    await carregarCategorias();
+    return nome.trim();
+  }
+
   async function renderDetail(number){
     screen = 'detail';
     setChrome({ title:'Ticket', back:true, showNew:false, semCabecalho:true });
@@ -267,6 +293,7 @@ const Tickets = (() => {
     const d = await api('getTicket', { number });
     if (!d.ok) { body.innerHTML = `<div style="color:#FF6B5E;font-size:13px;text-align:center;padding:20px 0">Erro: ${esc(d.error||'desconhecido')}</div>`; return; }
     const t = d.ticket;
+    await carregarCategorias();
 
     const commentsHTML = t.comments.map(c => {
       const m = c.body.match(/^\*\*(.+?):\*\*\n\n([\s\S]*)$/);
@@ -288,9 +315,9 @@ const Tickets = (() => {
     const selStyle = (cor) => `width:100%;padding:11px 12px;border-radius:12px;border:1px solid ${cor}66;background:linear-gradient(135deg,rgba(255,255,255,0.05),rgba(255,255,255,0.01)),#0E1219;color:${cor};font-size:14px;font-weight:600;font-family:inherit;color-scheme:dark;box-shadow:inset 0 1px 0 rgba(255,255,255,0.05),0 0 14px -8px ${cor}`;
 
     body.innerHTML = `
+      <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:10px"><button id="dm-t-voltar-in" style="display:inline-flex;align-items:center;gap:6px;padding:6px 11px 6px 8px;border-radius:11px;border:1px solid rgba(255,255,255,0.12);background:linear-gradient(135deg,rgba(255,255,255,0.07),rgba(255,255,255,0.01)),#0E1219;color:#C9D1DC;font-size:12.5px;font-weight:600;font-family:inherit;cursor:pointer"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M15 18l-6-6 6-6"/></svg>Voltar</button><button id="dm-t-fechar-in" aria-label="Fechar" style="background:none;border:none;color:#8B95A5;font-size:24px;cursor:pointer;line-height:1;padding:0 2px">×</button></div>
       <div style="position:relative;overflow:hidden;border:1px solid rgba(255,255,255,0.09);border-radius:18px;padding:18px 16px 14px;margin-bottom:12px;background:radial-gradient(120% 90% at 100% 0%,rgba(91,141,239,0.14),transparent 60%),linear-gradient(135deg,rgba(255,255,255,0.05),rgba(255,255,255,0.01)),#0E1219;box-shadow:inset 0 1px 0 rgba(255,255,255,0.05),0 18px 36px -22px #000">
         <div style="position:absolute;left:0;right:0;top:0;height:2px;background:${corEstado};box-shadow:0 0 12px ${corEstado}"></div>
-        <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:12px"><button id="dm-t-voltar-in" style="display:inline-flex;align-items:center;gap:6px;padding:6px 11px 6px 8px;border-radius:11px;border:1px solid rgba(255,255,255,0.12);background:linear-gradient(135deg,rgba(255,255,255,0.07),rgba(255,255,255,0.01)),#0E1219;color:#C9D1DC;font-size:12.5px;font-weight:600;font-family:inherit;cursor:pointer"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M15 18l-6-6 6-6"/></svg>Voltar</button><button id="dm-t-fechar-in" aria-label="Fechar" style="background:none;border:none;color:#8B95A5;font-size:24px;cursor:pointer;line-height:1;padding:0 2px">×</button></div>
         <div style="display:flex;align-items:baseline;gap:10px;flex-wrap:wrap">
           <span style="font-family:'DM Mono',monospace;font-size:13px;color:#8DB4FF;letter-spacing:.04em;flex-shrink:0">#${number}</span>
           <span style="font-size:19px;font-weight:700;color:#F2F4F7;line-height:1.25;letter-spacing:-.01em">${esc(t.title)}</span>
@@ -309,7 +336,7 @@ const Tickets = (() => {
           <div style="${lblStyle}">Tipo</div>
           <select id="dm-t-category" style="${selStyle('#8B95A5')}">
             <option value="">Sem tipo</option>
-            ${CATEGORIES.map(c => `<option value="${esc(c)}" ${t.category===c?'selected':''}>${(CAT_ICON[c]||'')+' '+c}</option>`).join('')}
+            ${opcoesCategoria(t.category)}
           </select>
         </div>
       </div>
@@ -364,6 +391,16 @@ const Tickets = (() => {
 
     document.getElementById('dm-t-category').onchange = async (e) => {
       const val = e.target.value;
+      if (val === OPCAO_NOVA) {
+        const nova = await criarCategoria();
+        if (nova) {
+          const r = await api('setCategory', { number, category: nova }, 'POST');
+          if (r.ok) { renderDetail(number); return; }
+          document.getElementById('dm-t-detail-msg').textContent = 'Erro: ' + (r.error || 'desconhecido');
+        }
+        e.target.value = t.category || '';
+        return;
+      }
       e.target.disabled = true;
       const res = val
         ? await api('setCategory', { number, category: val }, 'POST')
@@ -444,15 +481,16 @@ const Tickets = (() => {
   }
 
   // ── Novo ticket ──
-  function renderNew(){
+  async function renderNew(){
     screen = 'new';
     setChrome({ title:'Novo ticket', back:true, showNew:false, semCabecalho:false });
+    await carregarCategorias();
     const body = document.getElementById('dm-t-body');
     body.innerHTML = `
       <input id="dm-t-new-title" placeholder="Título (ex: Botão de atualizar não funciona)" style="width:100%;padding:11px;margin-bottom:10px;border-radius:9px;border:1px solid rgba(255,255,255,0.08);background:#181D26;color:#F2F4F7;font-size:14px;font-family:inherit;box-sizing:border-box">
       <select id="dm-t-new-category" style="width:100%;padding:11px;margin-bottom:10px;border-radius:9px;border:1px solid rgba(255,255,255,0.08);background:#181D26;color:#F2F4F7;font-size:14px;font-family:inherit">
         <option value="">Sem categoria</option>
-        ${CATEGORIES.map(c => `<option value="${esc(c)}">${esc(c)}</option>`).join('')}
+        ${opcoesCategoria('')}
       </select>
       <textarea id="dm-t-new-body" placeholder="Descreve o que aconteceu ou o que gostavas de ver (opcional)" rows="5" style="width:100%;padding:11px;margin-bottom:10px;border-radius:9px;border:1px solid rgba(255,255,255,0.08);background:#181D26;color:#F2F4F7;font-size:14px;font-family:inherit;resize:vertical;box-sizing:border-box"></textarea>
       <div id="dm-t-new-attach-preview" style="display:none;align-items:center;gap:8px;margin-bottom:10px;padding:8px 10px;background:#181D26;border:1px solid rgba(255,255,255,0.08);border-radius:9px">
@@ -467,6 +505,12 @@ const Tickets = (() => {
       <div id="dm-t-new-msg" style="margin-top:10px;font-size:12.5px;text-align:center;min-height:16px"></div>`;
 
     let pendingNewFile = null;
+    document.getElementById('dm-t-new-category').onchange = async (e) => {
+      if (e.target.value !== OPCAO_NOVA) return;
+      const nova = await criarCategoria();
+      e.target.innerHTML = opcoesCategoria(nova || '');
+      e.target.value = nova || '';
+    };
     const fileInput   = document.getElementById('dm-t-new-file');
     const attachBtn   = document.getElementById('dm-t-new-attach-btn');
     const preview     = document.getElementById('dm-t-new-attach-preview');
