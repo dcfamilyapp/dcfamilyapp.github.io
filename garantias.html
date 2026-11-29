@@ -43,6 +43,7 @@ const Garantias = (() => {
           </div>
           <button id="dm-g-refresh" aria-label="Atualizar" title="Atualizar" style="width:34px;height:34px;border-radius:10px;display:inline-flex;align-items:center;justify-content:center;background:#212938;border:1px solid rgba(255,255,255,0.08);color:#F2F4F7;cursor:pointer;padding:0;flex-shrink:0"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M21 12a9 9 0 1 1-3-6.7M21 4v5h-5"/></svg></button>
         </div>
+        <div id="dm-g-sub" style="font-size:13px;color:#8B95A5;text-align:center;margin-top:8px;min-height:16px"></div>
       </div>
       <div id="dm-g-body" style="flex:1;overflow-y:auto;padding:16px 16px 96px;-webkit-overflow-scrolling:touch"></div>
       <button id="dm-g-new" aria-label="Nova garantia" style="position:absolute;right:18px;bottom:calc(22px + env(safe-area-inset-bottom));width:54px;height:54px;border-radius:18px;display:inline-flex;align-items:center;justify-content:center;border:1px solid rgba(52,211,153,0.45);background:radial-gradient(120% 120% at 100% 0%,rgba(52,211,153,0.25),transparent 60%),linear-gradient(135deg,rgba(255,255,255,0.07),rgba(255,255,255,0.01)),#0E1219;color:#6EE7B7;font-size:30px;font-weight:300;line-height:1;cursor:pointer;font-family:inherit;box-shadow:inset 0 1px 0 rgba(255,255,255,0.06),0 10px 24px -10px #000,0 0 18px -6px rgba(52,211,153,0.6);z-index:5">+</button>
@@ -71,8 +72,11 @@ const Garantias = (() => {
   }
 
   // ── Lista ────────────────────────────────────────────────────
+  function agoraTxt(){ const d = new Date(); return 'Atualizado em ' + d.toLocaleDateString('pt-PT') + ' às ' + d.toLocaleTimeString('pt-PT', { hour:'2-digit', minute:'2-digit' }); }
+  function setSub(t){ const el = document.getElementById('dm-g-sub'); if (el) el.textContent = t; }
   async function loadGarantias(){
     const body = document.getElementById('dm-g-body');
+    setSub('a carregar…');
     body.innerHTML = [1,2,3].map(()=>'<div style="background:linear-gradient(90deg,#12161D 25%,#181D26 50%,#12161D 75%);background-size:200% 100%;animation:dmGarShimmer 1.4s ease-in-out infinite;border-radius:10px;height:90px;margin-bottom:10px"></div>').join('')
       + `<style>@keyframes dmGarShimmer{0%{background-position:200% 0}100%{background-position:-200% 0}}</style>`;
     try {
@@ -80,7 +84,8 @@ const Garantias = (() => {
       const url = Auth.API_URL + '?' + new URLSearchParams({ action:'garantiasLista', pin }).toString();
       const r = await fetch(url);
       const d = await r.json();
-      if (!d.ok) { body.innerHTML = `<p style="color:#FF6B5E;padding:20px">${d.error}</p>`; return; }
+      if (!d.ok) { setSub(''); body.innerHTML = `<p style="color:#FF6B5E;padding:20px">${d.error}</p>`; return; }
+      setSub(agoraTxt());
       renderGarantias(d.garantias);
     } catch(e) {
       body.innerHTML = `<p style="color:#FF6B5E;padding:20px">Erro de rede: ${e.message}</p>`;
