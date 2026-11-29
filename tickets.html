@@ -57,6 +57,7 @@ const Tickets = (() => {
   const STATUS_COLOR = { 'Novo':'#A78BFA', 'Pendente':'#F0A93A', 'Em Progresso':'#5B8DEF', 'Resolvido':'#34D399' };
   const CATEGORIAS_BASE = ['Casa', 'Família', 'Saúde', 'Website'];
   let CATEGORIES = CATEGORIAS_BASE.slice();
+  let CUSTOM_CATS = [];
   const OPCAO_NOVA = '__nova__';
   const CAT_COLOR  = { 'Casa':'#F0A93A', 'Família':'#FF6B5E', 'Saúde':'#34D399', 'Website':'#5B8DEF' };
   const CAT_ICON   = { 'Casa':'🏠', 'Família':'👨‍👩‍👧‍👦', 'Saúde':'🩺', 'Website':'🌐' };
@@ -285,7 +286,8 @@ const Tickets = (() => {
     try {
       const d = await api('ticketCategorias', {});
       if (d.ok && d.categorias) {
-        CATEGORIES = CATEGORIAS_BASE.concat(d.categorias.map(c => c.nome).filter(n => CATEGORIAS_BASE.indexOf(n) === -1));
+        CUSTOM_CATS = d.categorias.map(c => c.nome).filter(n => CATEGORIAS_BASE.indexOf(n) === -1);
+        CATEGORIES = CATEGORIAS_BASE.concat(CUSTOM_CATS);
         d.categorias.forEach(c => { CAT_ICON[c.nome] = c.icone || '🏷️'; });
       }
     } catch (e) { /* sem categorias extra: fica só as base */ }
@@ -540,19 +542,53 @@ const Tickets = (() => {
     const previewName= document.getElementById('dm-t-new-attach-name');
     const sendBtn    = document.getElementById('dm-t-new-send');
 
+    let manage = false;
     function renderCats(){
       const base = 'flex:0 0 auto;padding:7px 13px;border-radius:20px;font-size:12.5px;font-weight:600;cursor:pointer;font-family:inherit;white-space:nowrap;';
-      document.getElementById('dm-tq-cats').innerHTML = CATEGORIES.map(c => {
+      const chips = CATEGORIES.map(c => {
+        const custom = CUSTOM_CATS.indexOf(c) !== -1;
+        if (manage && custom) {
+          return `<span style="${base}border:1px dashed #F4D27A;background:rgba(210,161,58,0.1);color:#F4D27A;display:inline-flex;align-items:center;gap:6px;cursor:default">${(CAT_ICON[c] || '🏷️')} ${esc(c)}
+            <button data-edit="${esc(c)}" aria-label="Editar" style="background:none;border:none;color:#F4D27A;font:inherit;padding:0 2px;cursor:pointer">✎</button>
+            <button data-del="${esc(c)}" aria-label="Apagar" style="background:none;border:none;color:#FF6B5E;font:inherit;padding:0 2px;cursor:pointer">×</button></span>`;
+        }
         const sel = c === cat;
         return `<button data-cat="${esc(c)}" style="${base}border:1px solid ${sel ? '#A78BFA' : 'rgba(255,255,255,0.08)'};background:${sel ? 'rgba(167,139,250,0.18)' : '#181D26'};color:${sel ? '#C4B5FD' : '#8B95A5'}">${(CAT_ICON[c] || '🏷️')} ${esc(c)}</button>`;
-      }).join('') + `<button data-new="1" style="${base}border:1px solid rgba(210,161,58,0.4);background:transparent;color:#F4D27A">+ Nova</button>`;
+      }).join('');
+      const add = manage ? '' : `<button data-new="1" style="${base}border:1px solid rgba(210,161,58,0.4);background:transparent;color:#F4D27A">+ Nova</button>`;
+      const toggle = `<button data-manage="1" style="${base}border:none;background:none;color:#8B95A5;text-decoration:underline;padding-left:4px">${manage ? 'Concluir' : 'Gerir'}</button>`;
+      document.getElementById('dm-tq-cats').innerHTML = chips + add + toggle;
     }
     renderCats();
     document.getElementById('dm-tq-cats').onclick = async (e) => {
       const b = e.target.closest('button'); if (!b) return;
+      if (b.dataset.manage) { manage = !manage; renderCats(); return; }
       if (b.dataset.new) {
         const nova = await criarCategoria();
         if (nova) cat = nova;
+        await carregarCategorias();
+        renderCats();
+        return;
+      }
+      if (b.dataset.edit) {
+        const nome = b.dataset.edit;
+        const novo = prompt('Nome da categoria:', nome);
+        if (novo === null) return;
+        const icone = prompt('Ícone (emoji):', CAT_ICON[nome] || '🏷️');
+        if (icone === null) return;
+        const res = await api('categoriaEditar', { nome, novoNome: novo, icone }, 'POST');
+        if (!res.ok) { alert(res.error || 'Erro ao editar.'); return; }
+        if (cat === nome) cat = novo.trim();
+        await carregarCategorias();
+        renderCats();
+        return;
+      }
+      if (b.dataset.del) {
+        const nome = b.dataset.del;
+        if (!confirm('Apagar a categoria "' + nome + '"?')) return;
+        const res = await api('categoriaApagar', { nome }, 'POST');
+        if (!res.ok) { alert(res.error || 'Erro ao apagar.'); return; }
+        if (cat === nome) cat = '';
         await carregarCategorias();
         renderCats();
         return;
