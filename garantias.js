@@ -13,12 +13,16 @@ const Garantias = (() => {
   function shellHTML(){
     return `
     <div id="dm-gar" style="position:fixed;inset:0;background:#0A0D12;z-index:9998;display:flex;flex-direction:column;font-family:'DM Sans',sans-serif">
-      <div style="display:flex;align-items:center;gap:10px;padding:calc(28px + env(safe-area-inset-top)) 16px 14px;border-bottom:1px solid rgba(255,255,255,0.06)">
-        <div style="flex:1;font-size:16px;font-weight:600;color:#F2F4F7">Garantias</div>
-        <button id="dm-g-new" style="background:#212938;border:1px solid rgba(255,255,255,0.08);color:#F4D27A;font-size:13px;font-weight:600;padding:7px 12px;border-radius:9px;cursor:pointer;font-family:inherit">+ Nova</button>
-        <button id="dm-g-close" style="background:none;border:none;color:#8B95A5;font-size:24px;cursor:pointer;line-height:1;padding:0 0 0 6px">×</button>
+      <div style="display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:8px;padding:calc(18px + env(safe-area-inset-top)) 16px 14px;border-bottom:1px solid rgba(255,255,255,0.06)">
+        <span></span>
+        <div style="display:flex;align-items:center;justify-content:center;gap:12px;font-size:26px;font-weight:700;color:#34D399;letter-spacing:-.01em;line-height:1.1;min-width:0">
+          <span style="width:40px;height:40px;border-radius:13px;flex-shrink:0;display:inline-flex;align-items:center;justify-content:center;color:#34D399;border:1px solid rgba(52,211,153,0.4);background:radial-gradient(120% 120% at 100% 0%,rgba(52,211,153,0.22),transparent 60%),#0E1219;box-shadow:0 0 18px -6px rgba(52,211,153,0.7)"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l8 3v6c0 4.5-3.4 8.3-8 9-4.6-.7-8-4.5-8-9V6z"/><path d="M9 12l2 2 4-4"/></svg></span>
+          <span>Garantias</span>
+        </div>
+        <button id="dm-g-close" aria-label="Início" title="Início" style="justify-self:end;width:38px;height:38px;border-radius:12px;display:inline-flex;align-items:center;justify-content:center;background:linear-gradient(135deg,rgba(255,255,255,0.07),rgba(255,255,255,0.01)),#0E1219;border:1px solid rgba(255,255,255,0.12);color:#C9D1DC;cursor:pointer;box-shadow:inset 0 1px 0 rgba(255,255,255,0.06)"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 11l9-8 9 8"/><path d="M5 10v10h14V10"/></svg></button>
       </div>
-      <div id="dm-g-body" style="flex:1;overflow-y:auto;padding:16px;-webkit-overflow-scrolling:touch"></div>
+      <div id="dm-g-body" style="flex:1;overflow-y:auto;padding:16px 16px 96px;-webkit-overflow-scrolling:touch"></div>
+      <button id="dm-g-new" aria-label="Nova garantia" style="position:absolute;right:18px;bottom:calc(22px + env(safe-area-inset-bottom));width:54px;height:54px;border-radius:18px;display:inline-flex;align-items:center;justify-content:center;border:1px solid rgba(52,211,153,0.45);background:radial-gradient(120% 120% at 100% 0%,rgba(52,211,153,0.25),transparent 60%),linear-gradient(135deg,rgba(255,255,255,0.07),rgba(255,255,255,0.01)),#0E1219;color:#6EE7B7;font-size:30px;font-weight:300;line-height:1;cursor:pointer;font-family:inherit;box-shadow:inset 0 1px 0 rgba(255,255,255,0.06),0 10px 24px -10px #000,0 0 18px -6px rgba(52,211,153,0.6);z-index:5">+</button>
     </div>`;
   }
 
