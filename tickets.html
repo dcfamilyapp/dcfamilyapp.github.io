@@ -502,41 +502,68 @@ const Tickets = (() => {
   }
 
   // ── Novo ticket ──
+  // Novo ticket como "entrada rápida": folha que sobe de baixo, por cima da lista
   async function renderNew(){
-    screen = 'new';
-    setChrome({ title:'Novo ticket', back:true, showNew:false, semCabecalho:false });
+    if (document.getElementById('dm-t-quick')) return;
     await carregarCategorias();
-    const body = document.getElementById('dm-t-body');
-    body.innerHTML = `
-      <input id="dm-t-new-title" placeholder="Título (ex: Botão de atualizar não funciona)" style="width:100%;padding:11px;margin-bottom:10px;border-radius:9px;border:1px solid rgba(255,255,255,0.08);background:#181D26;color:#F2F4F7;font-size:14px;font-family:inherit;box-sizing:border-box">
-      <select id="dm-t-new-category" style="width:100%;padding:11px;margin-bottom:10px;border-radius:9px;border:1px solid rgba(255,255,255,0.08);background:#181D26;color:#F2F4F7;font-size:14px;font-family:inherit">
-        <option value="">Sem categoria</option>
-        ${opcoesCategoria('')}
-      </select>
-      <textarea id="dm-t-new-body" placeholder="Descreve o que aconteceu ou o que gostavas de ver (opcional)" rows="5" style="width:100%;padding:11px;margin-bottom:10px;border-radius:9px;border:1px solid rgba(255,255,255,0.08);background:#181D26;color:#F2F4F7;font-size:14px;font-family:inherit;resize:vertical;box-sizing:border-box"></textarea>
-      <div id="dm-t-new-attach-preview" style="display:none;align-items:center;gap:8px;margin-bottom:10px;padding:8px 10px;background:#181D26;border:1px solid rgba(255,255,255,0.08);border-radius:9px">
-        <span style="font-size:12.5px;color:#8B95A5;flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap" id="dm-t-new-attach-name"></span>
-        <button id="dm-t-new-attach-remove" style="background:none;border:none;color:#5C6576;font-size:16px;cursor:pointer;line-height:1">×</button>
-      </div>
-      <div style="display:flex;gap:8px">
-        <input type="file" id="dm-t-new-file" accept="image/*,.pdf,.doc,.docx,.txt" style="display:none">
-        <button id="dm-t-new-attach-btn" title="Anexar ficheiro" style="width:44px;flex-shrink:0;padding:12px 0;border:1px solid rgba(255,255,255,0.08);border-radius:9px;background:#181D26;color:#8B95A5;font-size:16px;cursor:pointer">📎</button>
-        <button id="dm-t-new-send" style="flex:1;padding:13px;border:none;border-radius:9px;background:#D2A13A;color:#1a1305;font-weight:700;font-size:14px;cursor:pointer;font-family:inherit">Criar ticket</button>
-      </div>
-      <div id="dm-t-new-msg" style="margin-top:10px;font-size:12.5px;text-align:center;min-height:16px"></div>`;
-
+    let cat = '';
     let pendingNewFile = null;
-    document.getElementById('dm-t-new-category').onchange = async (e) => {
-      if (e.target.value !== OPCAO_NOVA) return;
-      const nova = await criarCategoria();
-      e.target.innerHTML = opcoesCategoria(nova || '');
-      e.target.value = nova || '';
+
+    document.body.insertAdjacentHTML('beforeend', `
+      <div id="dm-t-quick" style="position:fixed;inset:0;z-index:9999;display:flex;align-items:flex-end;background:rgba(0,0,0,0.6);font-family:'DM Sans',sans-serif">
+        <div style="background:#12161D;border-radius:20px 20px 0 0;width:100%;max-height:90vh;overflow-y:auto;padding:20px 16px calc(20px + env(safe-area-inset-bottom));border-top:1px solid rgba(167,139,250,0.25)">
+          <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:16px">
+            <div style="font-size:16px;font-weight:700;color:#A78BFA">Novo ticket</div>
+            <button id="dm-tq-close" aria-label="Fechar" style="background:none;border:none;color:#8B95A5;font-size:24px;cursor:pointer;line-height:1">×</button>
+          </div>
+          <input id="dm-t-new-title" placeholder="Título (ex: Botão de atualizar não funciona)" style="width:100%;padding:12px;margin-bottom:14px;border-radius:12px;border:1px solid rgba(255,255,255,0.08);background:#181D26;color:#F2F4F7;font-size:16px;font-family:inherit;outline:none">
+          <div id="dm-tq-cats" style="display:flex;flex-wrap:wrap;gap:8px;margin-bottom:14px"></div>
+          <textarea id="dm-t-new-body" placeholder="Descreve o que aconteceu (opcional)" rows="3" style="width:100%;padding:12px;margin-bottom:12px;border-radius:12px;border:1px solid rgba(255,255,255,0.08);background:#181D26;color:#F2F4F7;font-size:14px;font-family:inherit;resize:vertical;outline:none"></textarea>
+          <div id="dm-t-new-attach-preview" style="display:none;align-items:center;gap:8px;margin-bottom:12px;padding:8px 10px;background:#181D26;border:1px solid rgba(255,255,255,0.08);border-radius:10px">
+            <span id="dm-t-new-attach-name" style="font-size:12.5px;color:#8B95A5;flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap"></span>
+            <button id="dm-t-new-attach-remove" style="background:none;border:none;color:#5C6576;font-size:16px;cursor:pointer;line-height:1">×</button>
+          </div>
+          <input type="file" id="dm-t-new-file" accept="image/*,.pdf,.doc,.docx,.txt" style="display:none">
+          <div style="display:flex;gap:8px">
+            <button id="dm-t-new-attach-btn" title="Anexar ficheiro" style="width:48px;flex-shrink:0;padding:12px 0;border:1px solid rgba(255,255,255,0.08);border-radius:12px;background:#181D26;color:#8B95A5;font-size:16px;cursor:pointer">📎</button>
+            <button id="dm-t-new-send" style="flex:1;padding:14px;border:none;border-radius:12px;background:#D2A13A;color:#1a1305;font-weight:700;font-size:15px;cursor:pointer;font-family:inherit">Criar ticket</button>
+          </div>
+          <div id="dm-t-new-msg" style="margin-top:10px;font-size:12.5px;text-align:center;min-height:16px;color:#FF6B5E"></div>
+        </div>
+      </div>`);
+
+    const sheet      = document.getElementById('dm-t-quick');
+    const msg        = document.getElementById('dm-t-new-msg');
+    const fileInput  = document.getElementById('dm-t-new-file');
+    const attachBtn  = document.getElementById('dm-t-new-attach-btn');
+    const preview    = document.getElementById('dm-t-new-attach-preview');
+    const previewName= document.getElementById('dm-t-new-attach-name');
+    const sendBtn    = document.getElementById('dm-t-new-send');
+
+    function renderCats(){
+      const base = 'flex:0 0 auto;padding:7px 13px;border-radius:20px;font-size:12.5px;font-weight:600;cursor:pointer;font-family:inherit;white-space:nowrap;';
+      document.getElementById('dm-tq-cats').innerHTML = CATEGORIES.map(c => {
+        const sel = c === cat;
+        return `<button data-cat="${esc(c)}" style="${base}border:1px solid ${sel ? '#A78BFA' : 'rgba(255,255,255,0.08)'};background:${sel ? 'rgba(167,139,250,0.18)' : '#181D26'};color:${sel ? '#C4B5FD' : '#8B95A5'}">${(CAT_ICON[c] || '🏷️')} ${esc(c)}</button>`;
+      }).join('') + `<button data-new="1" style="${base}border:1px solid rgba(210,161,58,0.4);background:transparent;color:#F4D27A">+ Nova</button>`;
+    }
+    renderCats();
+    document.getElementById('dm-tq-cats').onclick = async (e) => {
+      const b = e.target.closest('button'); if (!b) return;
+      if (b.dataset.new) {
+        const nova = await criarCategoria();
+        if (nova) cat = nova;
+        await carregarCategorias();
+        renderCats();
+        return;
+      }
+      cat = (cat === b.dataset.cat) ? '' : b.dataset.cat;
+      renderCats();
     };
-    const fileInput   = document.getElementById('dm-t-new-file');
-    const attachBtn   = document.getElementById('dm-t-new-attach-btn');
-    const preview     = document.getElementById('dm-t-new-attach-preview');
-    const previewName = document.getElementById('dm-t-new-attach-name');
-    const msg         = document.getElementById('dm-t-new-msg');
+
+    document.getElementById('dm-tq-close').onclick = () => sheet.remove();
+    sheet.onclick = (e) => { if (e.target === sheet) sheet.remove(); };
+    setTimeout(() => document.getElementById('dm-t-new-title').focus(), 100);
 
     attachBtn.onclick = () => fileInput.click();
     fileInput.onchange = () => {
@@ -551,32 +578,31 @@ const Tickets = (() => {
       pendingNewFile = null; fileInput.value = ''; preview.style.display = 'none';
     };
 
-    document.getElementById('dm-t-new-send').onclick = async () => {
-      const title    = document.getElementById('dm-t-new-title').value.trim();
-      const desc     = document.getElementById('dm-t-new-body').value.trim();
-      const category = document.getElementById('dm-t-new-category').value;
-      const btn = document.getElementById('dm-t-new-send');
-      if (!title) { msg.style.color = '#FF6B5E'; msg.textContent = 'Escreve pelo menos um título.'; return; }
-      btn.disabled = true; attachBtn.disabled = true; btn.textContent = 'A criar...';
+    sendBtn.onclick = async () => {
+      const title = document.getElementById('dm-t-new-title').value.trim();
+      const desc  = document.getElementById('dm-t-new-body').value.trim();
+      if (!title) { msg.textContent = 'Escreve pelo menos um título.'; return; }
+      sendBtn.disabled = true; attachBtn.disabled = true; sendBtn.textContent = 'A criar...';
 
-      const res = await api('submitTicket', { title, body: desc, category }, 'POST');
+      const res = await api('submitTicket', { title, body: desc, category: cat }, 'POST');
       if (!res.ok) {
-        btn.disabled = false; attachBtn.disabled = false; btn.textContent = 'Criar ticket';
-        msg.style.color = '#FF6B5E'; msg.textContent = 'Erro: ' + (res.error||'desconhecido');
+        sendBtn.disabled = false; attachBtn.disabled = false; sendBtn.textContent = 'Criar ticket';
+        msg.textContent = 'Erro: ' + (res.error || 'desconhecido');
         return;
       }
 
       if (pendingNewFile) {
-        btn.textContent = 'A enviar anexo...';
+        sendBtn.textContent = 'A enviar anexo...';
         const b64 = await readFileAsBase64(pendingNewFile);
         const up = await apiUpload(res.number, pendingNewFile.name, pendingNewFile.type, b64);
         if (up.ok) {
           await api('addComment', { number: res.number, body: up.markdown }, 'POST');
         } else {
-          msg.style.color = '#FF6B5E'; msg.textContent = 'Ticket criado, mas o anexo falhou: ' + (up.error||'desconhecido');
+          msg.textContent = 'Ticket criado, mas o anexo falhou: ' + (up.error || 'desconhecido');
         }
       }
 
+      sheet.remove();
       renderDetail(res.number);
     };
   }
