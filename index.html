@@ -454,8 +454,6 @@ body.drawer-open #drawer{ transform:translateX(0); }
 </div>
 
 <script src="auth.js"></script>
-<script src="tickets.js"></script>
-<script src="garantias.js"></script>
 <script src="push.js"></script>
 <script>
   function openDrawer(){ document.body.classList.add('drawer-open'); }
@@ -760,27 +758,14 @@ body.drawer-open #drawer{ transform:translateX(0); }
     document.getElementById('nav-tickets').addEventListener('click', () => {
       closeDrawer();
       setTimeout(()=>{
-        document.body.classList.add('modal-open');
-        Tickets.open();
-        setTimeout(()=>{
-          const c = document.getElementById('dm-t-close');
-          if(c && !c._patched){
-            c._patched = true;
-            const orig = c.onclick;
-            c.onclick = function(e){
-              document.body.classList.remove('modal-open');
-              if(orig) orig.call(this, e);
-            };
-          }
-        }, 100);
+        location.href = 'tickets.html';
       }, 260);
     });
 
     document.getElementById('nav-garantias').addEventListener('click', () => {
       closeDrawer();
       setTimeout(()=>{
-        document.body.classList.add('modal-open');
-        Garantias.open();
+        location.href = 'garantias.html';
       }, 260);
     });
 
@@ -830,7 +815,7 @@ body.drawer-open #drawer{ transform:translateX(0); }
     const name = Auth.getStoredUser();
     if(name) document.getElementById('drawer-username').textContent = name;
 
-    if(window.Tickets) Tickets.refreshBadge();
+    refreshTicketBadge();
     Push.init();
 
     const origBadge   = document.getElementById('dm-t-badge');
@@ -854,7 +839,7 @@ body.drawer-open #drawer{ transform:translateX(0); }
     }
 
     const ticketNum = new URLSearchParams(location.search).get('ticket');
-    if(ticketNum) Tickets.openTicket(parseInt(ticketNum, 10));
+    if(ticketNum) location.replace('tickets.html?ticket=' + encodeURIComponent(ticketNum));
 
     new MutationObserver(()=>{
       if(!document.getElementById('dm-ticket') && !document.getElementById('dm-gar') && !document.getElementById('dm-resumo') && !document.getElementById('dm-alertas')){
@@ -862,6 +847,27 @@ body.drawer-open #drawer{ transform:translateX(0); }
       }
     }).observe(document.body, { childList:true, subtree:false });
   });
+
+
+  // Selo de tickets "Novo" no botão da página principal
+  async function refreshTicketBadge(){
+    const badge = document.getElementById('dm-t-badge');
+    try {
+      const pin = Auth.getStoredPin() || '';
+      const r = await fetch(Auth.API_URL + '?' + new URLSearchParams({ action:'listTickets', pin }).toString());
+      const d = await r.json();
+      if (!d.ok) return;
+      const n = d.tickets.filter(t => t.status === 'Novo').length;
+      if (badge) {
+        if (n > 0) { badge.textContent = n > 9 ? '9+' : String(n); badge.style.display = 'flex'; }
+        else { badge.style.display = 'none'; }
+      }
+      if ('setAppBadge' in navigator) {
+        if (n > 0) navigator.setAppBadge(n).catch(()=>{});
+        else if (navigator.clearAppBadge) navigator.clearAppBadge().catch(()=>{});
+      }
+    } catch(e) {}
+  }
 
   /* ── Debug ── */
   const GH_REPO = '7wzg6cdcvr-lab/7wzg6cdcvr-lab.github.io';
