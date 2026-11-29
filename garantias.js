@@ -12,8 +12,8 @@ const Garantias = (() => {
 
   function shellHTML(){
     return `
-    <div id="dm-gar" style="position:fixed;inset:0;background:#0A0D12;z-index:9998;display:flex;flex-direction:column;font-family:'DM Sans',sans-serif">
-      <div style="display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:8px;padding:calc(18px + env(safe-area-inset-top)) 16px 14px;border-bottom:1px solid rgba(255,255,255,0.06)">
+    <div id="dm-gar" style="position:fixed;inset:0;background:#0A0D12;z-index:9998;display:flex;flex-direction:column;font-family:'DM Sans',sans-serif;padding-top:max(56px,calc(env(safe-area-inset-top) + 16px))">
+      <div style="display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:8px;padding:0 16px 14px;border-bottom:1px solid rgba(255,255,255,0.06)">
         <span></span>
         <div style="display:flex;align-items:center;justify-content:center;gap:12px;font-size:26px;font-weight:700;color:#34D399;letter-spacing:-.01em;line-height:1.1;min-width:0">
           <span style="width:40px;height:40px;border-radius:13px;flex-shrink:0;display:inline-flex;align-items:center;justify-content:center;color:#34D399;border:1px solid rgba(52,211,153,0.4);background:radial-gradient(120% 120% at 100% 0%,rgba(52,211,153,0.22),transparent 60%),#0E1219;box-shadow:0 0 18px -6px rgba(52,211,153,0.7)"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l8 3v6c0 4.5-3.4 8.3-8 9-4.6-.7-8-4.5-8-9V6z"/><path d="M9 12l2 2 4-4"/></svg></span>
