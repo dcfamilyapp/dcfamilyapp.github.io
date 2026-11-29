@@ -1,0 +1,226 @@
+<!DOCTYPE html>
+<html lang="pt">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="theme-color" content="#0A0D12">
+<link rel="icon" href="icons/icon-192.png" type="image/png">
+<link rel="apple-touch-icon" href="icons/icon-180.png">
+<title>DC Cartões</title>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=DM+Mono:wght@400;500&display=swap');
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+html,body{height:100%;background:#0A0D12;color:#F2F4F7;font-family:'DM Sans',sans-serif;-webkit-font-smoothing:antialiased;overflow:hidden}
+button,input,select,textarea{-webkit-appearance:none;appearance:none;font-family:inherit}
+</style>
+</head>
+<body>
+<script src="auth.js"></script>
+<script>
+/* ══════════════════════════════════════════════════════════════
+   DC Family — Cartões de fidelidade (Pingo Doce, Lidl, Continente…)
+   Lista por loja; adicionar, editar, copiar o número e apagar.
+   ══════════════════════════════════════════════════════════════ */
+const Cartoes = (() => {
+  const LOJAS = ['Pingo Doce', 'Lidl', 'Continente', 'Outra'];
+  const COR = { 'Pingo Doce': '#E30613', 'Lidl': '#2F6FD0', 'Continente': '#E2001A', 'Outra': '#8B95A5' };
+  const ICON = { 'Pingo Doce': '🍓', 'Lidl': '🛒', 'Continente': '🏬', 'Outra': '💳' };
+  const TITULARES = ['Família', 'Diogo', 'Marla'];
+  const AMBER = '#F0A93A';
+  let cartoes = [];
+
+  const esc = s => String(s == null ? '' : s).replace(/&/g,'&amp;').replace(/"/g,'&quot;').replace(/</g,'&lt;');
+  const agora = () => { const d = new Date(); return 'Atualizado em ' + d.toLocaleDateString('pt-PT') + ' às ' + d.toLocaleTimeString('pt-PT', { hour:'2-digit', minute:'2-digit' }); };
+  const setSub = t => { const el = document.getElementById('dm-c-sub'); if (el) el.textContent = t; };
+  const agrupar = n => String(n).replace(/(.{4})(?=.)/g, '$1 ');
+  const BTN = 'width:28px;height:28px;border-radius:9px;display:inline-flex;align-items:center;justify-content:center;background:#212938;border:1px solid rgba(255,255,255,0.08);color:#F2F4F7;cursor:pointer;padding:0;flex-shrink:0';
+  const HOME = '<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 11l9-8 9 8"/><path d="M5 10v10h14V10"/></svg>';
+  const REFRESH = '<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M21 12a9 9 0 1 1-3-6.7M21 4v5h-5"/></svg>';
+  const COPY = '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>';
+
+  function shellHTML(){
+    return `
+    <div id="dm-cartoes" style="position:fixed;inset:0;z-index:9998;background:#0A0D12;display:flex;flex-direction:column;font-family:'DM Sans',sans-serif;padding-top:max(56px,calc(env(safe-area-inset-top) + 16px))">
+      <div style="padding:14px 16px 12px;border-bottom:1px solid rgba(255,255,255,0.06)">
+        <div style="display:grid;grid-template-columns:28px 1fr 28px;align-items:center;gap:12px">
+          <button id="dm-c-home" aria-label="Início" title="Início" style="${BTN}">${HOME}</button>
+          <div style="display:flex;align-items:center;justify-content:center;gap:12px;font-size:28px;font-weight:700;color:${AMBER};letter-spacing:-.01em;line-height:1.1;min-width:0">
+            <span style="width:44px;height:44px;border-radius:14px;flex-shrink:0;display:inline-flex;align-items:center;justify-content:center;color:${AMBER};border:1px solid rgba(240,169,58,0.4);background:radial-gradient(120% 120% at 100% 0%,rgba(240,169,58,0.22),transparent 60%),#0E1219;box-shadow:0 0 18px -6px rgba(240,169,58,0.7)"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="5" width="20" height="14" rx="2"/><path d="M2 10h20"/><path d="M6 15h4"/></svg></span>
+            <span>Cartões</span>
+          </div>
+          <button id="dm-c-refresh" aria-label="Atualizar" title="Atualizar" style="${BTN}">${REFRESH}</button>
+        </div>
+        <div id="dm-c-sub" style="font-size:13px;color:#8B95A5;text-align:center;margin-top:8px;min-height:16px"></div>
+      </div>
+      <div id="dm-c-body" style="flex:1;overflow-y:auto;padding:16px 16px 96px"></div>
+      <button id="dm-c-new" aria-label="Novo cartão" title="Novo cartão" style="position:absolute;right:16px;bottom:calc(20px + env(safe-area-inset-bottom));width:54px;height:54px;border-radius:16px;border:1px solid rgba(240,169,58,0.5);background:radial-gradient(120% 120% at 100% 0%,rgba(240,169,58,0.2),transparent 60%),#12161D;color:#F4D27A;font-size:26px;cursor:pointer;box-shadow:0 8px 24px -8px rgba(240,169,58,0.6)">+</button>
+    </div>`;
+  }
+
+  function open(){
+    if (document.getElementById('dm-cartoes')) return;
+    document.body.insertAdjacentHTML('beforeend', shellHTML());
+    document.getElementById('dm-c-home').onclick = () => { location.href = 'index.html'; };
+    document.getElementById('dm-c-refresh').onclick = () => load();
+    document.getElementById('dm-c-new').onclick = () => openForm(null);
+    load();
+  }
+
+  async function api(action, params, body){
+    const pin = Auth.getStoredPin() || '';
+    const qs = new URLSearchParams(Object.assign({ action, pin }, params || {})).toString();
+    const opts = body ? { method:'POST', headers:{ 'Content-Type':'text/plain;charset=utf-8' }, body: JSON.stringify(Object.assign({ action, pin }, body)) } : {};
+    const r = await fetch(Auth.API_URL + '?' + qs, opts);
+    return r.json();
+  }
+
+  async function load(){
+    const body = document.getElementById('dm-c-body');
+    setSub('a carregar…');
+    body.innerHTML = [1,2,3].map(() => '<div style="background:linear-gradient(90deg,#12161D 25%,#181D26 50%,#12161D 75%);background-size:200% 100%;animation:dmCShimmer 1.4s ease-in-out infinite;border-radius:14px;height:72px;margin-bottom:10px"></div>').join('')
+      + '<style>@keyframes dmCShimmer{0%{background-position:200% 0}100%{background-position:-200% 0}}</style>';
+    try {
+      const d = await api('cartoesLista');
+      if (!d.ok) { setSub(''); body.innerHTML = `<p style="color:#FF6B5E;padding:20px">${esc(d.error)}</p>`; return; }
+      cartoes = d.cartoes || [];
+      setSub(agora());
+      render();
+    } catch (e) {
+      setSub('');
+      body.innerHTML = `<p style="color:#FF6B5E;padding:20px">Erro de rede: ${esc(e.message)}</p>`;
+    }
+  }
+
+  function render(){
+    const body = document.getElementById('dm-c-body');
+    if (!cartoes.length) {
+      body.innerHTML = '<div style="text-align:center;color:#8B95A5;font-size:13px;padding:40px 20px">Sem cartões ainda.<br>Toca em "+" para adicionar o primeiro.</div>';
+      return;
+    }
+    const lojas = LOJAS.filter(l => cartoes.some(c => c.loja === l));
+    body.innerHTML = lojas.map(loja => {
+      const itens = cartoes.filter(c => c.loja === loja);
+      return `<div style="margin-bottom:16px">
+        <div style="display:flex;align-items:center;gap:8px;margin:0 2px 8px">
+          <span style="width:26px;height:26px;border-radius:8px;display:inline-flex;align-items:center;justify-content:center;font-size:13px;background:${COR[loja]}22;border:1px solid ${COR[loja]}66;flex-shrink:0">${ICON[loja]}</span>
+          <span style="font-size:10.5px;letter-spacing:.16em;text-transform:uppercase;color:#8B95A5;font-weight:600">${esc(loja)}</span>
+          <span style="margin-left:auto;font-family:'DM Mono',monospace;font-size:11px;color:${AMBER}">${itens.length}</span>
+        </div>
+        ${itens.map(c => `
+        <div data-id="${esc(c.id)}" class="dm-c-card" style="display:flex;align-items:center;gap:10px;padding:12px;border-radius:14px;border:1px solid rgba(255,255,255,0.07);background:linear-gradient(135deg,rgba(255,255,255,0.05),rgba(255,255,255,0.01)),#0E1219;margin-bottom:8px;cursor:pointer">
+          <div style="width:3px;align-self:stretch;border-radius:3px;background:${COR[loja]};box-shadow:0 0 8px ${COR[loja]};flex-shrink:0"></div>
+          <div style="min-width:0;flex:1">
+            <div style="font-family:'DM Mono',monospace;font-size:15px;color:#F2F4F7;letter-spacing:.06em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${esc(agrupar(c.numero))}</div>
+            <div style="font-size:11px;color:#5C6576;margin-top:3px">${esc(c.titular)}${c.nota ? ' · ' + esc(c.nota) : ''}</div>
+          </div>
+          <button data-copy="${esc(c.id)}" aria-label="Copiar número" title="Copiar número" style="${BTN};width:32px;height:32px;color:#8B95A5">${COPY}</button>
+        </div>`).join('')}
+      </div>`;
+    }).join('');
+
+    body.querySelectorAll('.dm-c-card').forEach(el => {
+      el.onclick = (e) => {
+        if (e.target.closest('[data-copy]')) return;
+        const c = cartoes.find(x => x.id === el.dataset.id);
+        if (c) openForm(c);
+      };
+    });
+    body.querySelectorAll('[data-copy]').forEach(b => {
+      b.onclick = async (e) => {
+        e.stopPropagation();
+        const c = cartoes.find(x => x.id === b.dataset.copy);
+        if (!c) return;
+        try { await navigator.clipboard.writeText(c.numero); setSub('Número copiado ✓'); setTimeout(() => setSub(agora()), 1500); }
+        catch (err) { setSub('Não foi possível copiar'); setTimeout(() => setSub(agora()), 1500); }
+      };
+    });
+  }
+
+  function openForm(c){
+    const isEdit = !!c;
+    const st = { loja: isEdit ? c.loja : LOJAS[0], titular: isEdit ? c.titular : TITULARES[0] };
+    const FIELD = 'width:100%;padding:11px 12px;border-radius:12px;border:1px solid rgba(255,255,255,0.08);background:#181D26;color:#F2F4F7;font-size:15px;outline:none';
+
+    document.body.insertAdjacentHTML('beforeend', `
+    <div id="dm-c-add" style="position:fixed;inset:0;background:rgba(0,0,0,0.6);z-index:9999;display:flex;align-items:flex-end;font-family:'DM Sans',sans-serif">
+      <div style="background:#12161D;border-radius:20px 20px 0 0;width:100%;max-height:90vh;overflow-y:auto;padding:16px 16px calc(16px + env(safe-area-inset-bottom));border-top:1px solid rgba(240,169,58,0.25)">
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px">
+          <div style="font-size:15px;font-weight:700;color:${AMBER}">${isEdit ? 'Editar cartão' : 'Novo cartão'}</div>
+          <button id="dm-c-x" aria-label="Fechar" style="background:none;border:none;color:#8B95A5;font-size:22px;cursor:pointer;line-height:1">×</button>
+        </div>
+        <div style="font-size:11px;text-transform:uppercase;letter-spacing:.05em;color:#8B95A5;margin-bottom:6px">Loja</div>
+        <div id="dm-c-lojas" style="display:flex;flex-wrap:wrap;gap:6px;margin-bottom:10px"></div>
+        <div style="font-size:11px;text-transform:uppercase;letter-spacing:.05em;color:#8B95A5;margin-bottom:6px">Titular</div>
+        <div id="dm-c-tit" style="display:flex;flex-wrap:wrap;gap:6px;margin-bottom:10px"></div>
+        <input id="dm-c-num" type="text" inputmode="numeric" placeholder="Número do cartão" value="${esc(isEdit ? c.numero : '')}" style="${FIELD};margin-bottom:8px;font-family:'DM Mono',monospace;letter-spacing:.06em">
+        <input id="dm-c-nota" type="text" placeholder="Nota (opcional)" value="${esc(isEdit ? (c.nota || '') : '')}" style="width:100%;padding:9px 12px;border-radius:12px;border:1px solid rgba(255,255,255,0.08);background:#181D26;color:#F2F4F7;font-size:13px;outline:none;margin-bottom:10px">
+        <div id="dm-c-msg" style="font-size:12.5px;color:#FF6B5E;min-height:16px;margin-bottom:8px;text-align:center"></div>
+        <div style="display:flex;gap:8px">
+          ${isEdit ? '<button id="dm-c-del" style="padding:13px 14px;border:1px solid rgba(255,107,94,0.4);border-radius:12px;background:transparent;color:#FF6B5E;font-weight:600;font-size:14px;cursor:pointer">Apagar</button>' : ''}
+          <button id="dm-c-save" style="flex:1;padding:13px;border:none;border-radius:12px;background:#D2A13A;color:#1a1305;font-weight:700;font-size:15px;cursor:pointer">${isEdit ? 'Guardar alterações' : 'Adicionar cartão'}</button>
+        </div>
+      </div>
+    </div>`);
+
+    const sheet = document.getElementById('dm-c-add');
+    const base = 'flex:0 0 auto;padding:6px 11px;border-radius:20px;font-size:12px;font-weight:600;cursor:pointer;font-family:inherit;white-space:nowrap;';
+    function chips(boxId, values, key, labelFn, cor, bgOn){
+      const box = document.getElementById(boxId);
+      const draw = () => {
+        box.innerHTML = values.map(v => {
+          const on = st[key] === v;
+          return `<button type="button" data-v="${esc(v)}" style="${base}border:1px solid ${on ? cor : 'rgba(255,255,255,0.08)'};background:${on ? bgOn : '#181D26'};color:${on ? cor : '#8B95A5'}">${labelFn(v)}</button>`;
+        }).join('');
+      };
+      box.onclick = (e) => { const b = e.target.closest('button'); if (!b) return; st[key] = b.dataset.v; draw(); };
+      draw();
+    }
+    chips('dm-c-lojas', LOJAS, 'loja', v => `${ICON[v]} ${v}`, AMBER, 'rgba(240,169,58,0.16)');
+    chips('dm-c-tit', TITULARES, 'titular', v => v, '#6EE7B7', 'rgba(52,211,153,0.16)');
+
+    const close = () => sheet.remove();
+    document.getElementById('dm-c-x').onclick = close;
+    sheet.onclick = (e) => { if (e.target === sheet) close(); };
+    const msg = document.getElementById('dm-c-msg');
+
+    document.getElementById('dm-c-save').onclick = async () => {
+      const numero = document.getElementById('dm-c-num').value.replace(/\s+/g, '');
+      if (!numero) { msg.textContent = 'Indica o número do cartão.'; return; }
+      const btn = document.getElementById('dm-c-save');
+      btn.disabled = true; btn.textContent = 'A guardar…';
+      try {
+        const body = { loja: st.loja, titular: st.titular, numero, nota: document.getElementById('dm-c-nota').value.trim() };
+        if (isEdit) body.id = c.id;
+        const d = await api('cartaoGuardar', {}, body);
+        if (!d.ok) { msg.textContent = d.error || 'Erro ao guardar.'; btn.disabled = false; btn.textContent = isEdit ? 'Guardar alterações' : 'Adicionar cartão'; return; }
+        close(); load();
+      } catch (e) {
+        msg.textContent = 'Erro de rede: ' + e.message;
+        btn.disabled = false; btn.textContent = isEdit ? 'Guardar alterações' : 'Adicionar cartão';
+      }
+    };
+
+    if (isEdit) {
+      document.getElementById('dm-c-del').onclick = async () => {
+        if (!confirm('Apagar o cartão ' + c.loja + '?')) return;
+        try {
+          const d = await api('cartaoApagar', {}, { id: c.id });
+          if (!d.ok) { msg.textContent = d.error || 'Erro ao apagar.'; return; }
+          close(); load();
+        } catch (e) { msg.textContent = 'Erro de rede: ' + e.message; }
+      };
+    }
+  }
+
+  return { open, load };
+})();
+
+window.DM_STANDALONE = true;
+Auth.protect(function(){
+  Cartoes.open();
+});
+</script>
+</body>
+</html>
