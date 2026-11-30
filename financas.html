@@ -724,7 +724,23 @@ function qeRenderCatChips(){
     return `<button onclick="qeSetCat('${e}')" style="${base}border:1px solid ${sel ? 'var(--gold)' : 'var(--border)'};background:${sel ? 'rgba(210,161,58,0.18)' : 'var(--surface2)'};color:${sel ? 'var(--gold-light)' : 'var(--muted)'}">${c}</button>`;
   }).join('');
   const toggle = `<button onclick="qeToggleManage()" style="${base}border:none;background:none;color:var(--muted);text-decoration:underline;padding-left:4px">${_qeManage ? 'Concluir' : 'Editar ordem'}</button>`;
-  box.innerHTML = chips + toggle;
+  const addCat = _qeManage ? '' : `<button onclick="qeAddCat()" style="${base}border:1px solid rgba(210,161,58,0.4);background:transparent;color:var(--gold-light)">+ Nova</button>`;
+  box.innerHTML = chips + addCat + toggle;
+}
+
+// Nova categoria a partir da app: grava na aba "Categorias" de todos os meses
+async function qeAddCat(){
+  const nome = prompt('Nome da nova categoria:');
+  if (nome === null || !nome.trim()) return;
+  const t = prompt('Tipo: escreve 1 para Despesa ou 2 para Receita', '1');
+  if (t === null) return;
+  const tipo = String(t).trim() === '2' ? 'receita' : 'despesa';
+  const ok = await qePostSugg('categoriaAdicionar', { tipo: tipo, nome: nome.trim() });
+  if (!ok) return;
+  categoriasLoaded = false;
+  await loadCategorias();
+  if (tipo === 'despesa') qeSetCat(nome.trim());
+  qeRenderCatChips();
 }
 
 function qeRenderSuggChips(){
