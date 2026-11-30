@@ -481,37 +481,59 @@ body.drawer-open #drawer{ transform:translateX(0); }
   // ── Resumo semanal ─────────────────────────────────────────
   const eur = v => (v<0?'-':'')+'€'+Math.abs(v).toLocaleString('pt-PT',{minimumFractionDigits:2,maximumFractionDigits:2});
 
-  function openResumoSemanal(){
+  function openResumoSemanal(semana){
     if (document.getElementById('dm-resumo')) return;
     document.body.insertAdjacentHTML('beforeend', `
     <div id="dm-resumo" style="position:fixed;inset:0;z-index:500;background:rgba(0,0,0,0.7);display:flex;align-items:flex-end">
-      <div style="background:var(--surface);border-radius:20px 20px 0 0;width:100%;max-height:85vh;overflow-y:auto;padding:20px 16px calc(20px + env(safe-area-inset-bottom))">
-        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:16px">
+      <div style="background:var(--surface);border-radius:20px 20px 0 0;width:100%;max-height:88vh;overflow-y:auto;padding:20px 16px calc(20px + env(safe-area-inset-bottom))">
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:14px">
           <div style="font-size:16px;font-weight:700">📋 Resumo semanal</div>
           <button onclick="closeResumoSemanal()" style="background:none;border:none;color:var(--muted);font-size:24px;cursor:pointer;line-height:1;padding:0">×</button>
         </div>
+        <div id="dm-resumo-nav" style="display:flex;flex-wrap:wrap;gap:6px;margin-bottom:16px"></div>
         <div id="dm-resumo-body" style="text-align:center;padding:24px 0;color:var(--muted);font-size:14px">A carregar…</div>
       </div>
     </div>`);
+    loadResumo(semana || '');
     const pin = Auth.getStoredPin() || '';
-    fetch(Auth.API_URL + '?pin=' + encodeURIComponent(pin) + '&action=resumoSemanal')
+    fetch(Auth.API_URL + '?pin=' + encodeURIComponent(pin) + '&action=resumosLista')
       .then(r => r.json()).then(d => {
-        const body = document.getElementById('dm-resumo-body');
-        if (!body) return; // modal já foi fechado
-        if (!d.ok) { body.textContent = 'Não foi possível carregar o resumo.'; return; }
+        const nav = document.getElementById('dm-resumo-nav');
+        if (!nav || !d.ok) return;
+        const base = 'padding:6px 11px;border-radius:20px;font-size:12px;font-weight:600;cursor:pointer;font-family:inherit;white-space:nowrap;';
+        const chip = (val, label) => `<button data-s="${val}" style="${base}border:1px solid var(--border);background:var(--surface2);color:var(--muted)">${label}</button>`;
+        nav.innerHTML = chip('', 'Esta semana') + d.semanas.map(s => chip(s.semana, s.weekLabel)).join('');
+        nav.onclick = (e) => {
+          const b = e.target.closest('button'); if (!b) return;
+          loadResumo(b.dataset.s);
+        };
+      }).catch(() => {});
+  }
+
+  function loadResumo(semana){
+    const body = document.getElementById('dm-resumo-body');
+    if (!body) return;
+    body.style.textAlign = 'center'; body.style.padding = '24px 0';
+    body.textContent = 'A carregar…';
+    const pin = Auth.getStoredPin() || '';
+    fetch(Auth.API_URL + '?pin=' + encodeURIComponent(pin) + '&action=resumoSemanal' + (semana ? '&semana=' + encodeURIComponent(semana) : ''))
+      .then(r => r.json()).then(d => {
+        const b = document.getElementById('dm-resumo-body');
+        if (!b) return;
+        if (!d.ok) { b.textContent = 'Não foi possível carregar o resumo.'; return; }
         const catRows = (d.categorias||[]).map(c => `
           <div style="display:flex;justify-content:space-between;padding:6px 0;font-size:13px;color:var(--muted)">
             <span>${c.cat}</span><span>${eur(c.val)}</span>
           </div>`).join('');
-        body.style.textAlign = 'left';
-        body.style.padding = '0';
-        body.innerHTML = `
-          <div style="font-size:12px;color:var(--muted);margin-bottom:16px">${d.weekLabel} · esta semana até hoje</div>
+        b.style.textAlign = 'left';
+        b.style.padding = '0';
+        b.innerHTML = `
+          <div style="font-size:12px;color:var(--muted);margin-bottom:16px">${d.weekLabel} · ${d.live ? 'esta semana até hoje' : 'semana guardada'}</div>
           <div style="background:var(--surface2);border:1px solid var(--border);border-radius:12px;padding:12px;margin-bottom:14px">
             <div style="font-size:9px;text-transform:uppercase;letter-spacing:.06em;color:var(--muted);margin-bottom:5px">Despesas</div>
             <div style="font-family:'DM Mono',monospace;font-size:16px;font-weight:500;color:#FF6B5E">${eur(d.totalDespesas)}</div>
           </div>
-          ${catRows ? `<div style="margin-bottom:16px">${catRows}</div>` : `<div style="font-size:13px;color:var(--muted);margin-bottom:16px">Sem despesas esta semana</div>`}
+          ${catRows ? `<div style="margin-bottom:16px">${catRows}</div>` : `<div style="font-size:13px;color:var(--muted);margin-bottom:16px">Sem despesas nesta semana</div>`}
           ${d.numCarreg > 0 ? `
           <div style="background:var(--surface2);border:1px solid var(--border);border-radius:12px;padding:12px;margin-bottom:14px">
             <div style="font-size:9px;text-transform:uppercase;letter-spacing:.06em;color:var(--muted);margin-bottom:5px">⚡ Carregamentos</div>
@@ -521,8 +543,8 @@ body.drawer-open #drawer{ transform:translateX(0); }
           ${d.portfolioLine ? `<div style="font-size:13px;color:var(--muted);text-align:center;margin-top:8px">📈 ${d.portfolioLine}</div>` : ''}
         `;
       }).catch(() => {
-        const body = document.getElementById('dm-resumo-body');
-        if (body) body.textContent = 'Erro ao carregar o resumo.';
+        const b = document.getElementById('dm-resumo-body');
+        if (b) b.textContent = 'Erro ao carregar o resumo.';
       });
   }
   function closeResumoSemanal(){
@@ -823,6 +845,9 @@ body.drawer-open #drawer{ transform:translateX(0); }
   });
 
   Auth.protect(async function(){
+    // Abre o resumo de uma semana quando vem de uma notificação (?resumo=AAAA-MM-DD)
+    const _resumoParam = new URLSearchParams(location.search).get('resumo');
+    if (_resumoParam) setTimeout(() => openResumoSemanal(_resumoParam), 400);
     const el = document.getElementById('app-content');
     el.style.display = 'flex';
 
