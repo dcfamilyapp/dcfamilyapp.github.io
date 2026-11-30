@@ -15,26 +15,28 @@
 html,body{height:100%;background:#0A0D12;color:#F2F4F7;font-family:'DM Sans',sans-serif;-webkit-font-smoothing:antialiased;overflow:hidden}
 button,input,select,textarea{-webkit-appearance:none;appearance:none;font-family:inherit}
 </style>
+<script src="https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.js"></script>
 </head>
 <body>
 <script src="auth.js"></script>
 <script>
 /* ══════════════════════════════════════════════════════════════
-   DC Family — Cartões de fidelidade (Pingo Doce, Lidl, Continente…)
-   Lista por loja; adicionar, editar, copiar o número e apagar.
+   DC Family — Cartões de fidelidade
+   Lista por loja (lojas editáveis), QR para a caixa, e destaque
+   da loja quando estás perto (OpenStreetMap, só com a página aberta).
    ══════════════════════════════════════════════════════════════ */
 const Cartoes = (() => {
-  const LOJAS = ['Pingo Doce', 'Lidl', 'Continente', 'Outra'];
-  const COR = { 'Pingo Doce': '#E30613', 'Lidl': '#2F6FD0', 'Continente': '#E2001A', 'Outra': '#8B95A5' };
-  const ICON = { 'Pingo Doce': '🍓', 'Lidl': '🛒', 'Continente': '🏬', 'Outra': '💳' };
-  const TITULARES = ['Família', 'Diogo', 'Marla'];
   const AMBER = '#F0A93A';
+  const TITULARES = ['Família', 'Diogo', 'Marla'];
   let cartoes = [];
+  let lojas = [];
+  let perto = new Set();
 
   const esc = s => String(s == null ? '' : s).replace(/&/g,'&amp;').replace(/"/g,'&quot;').replace(/</g,'&lt;');
   const agora = () => { const d = new Date(); return 'Atualizado em ' + d.toLocaleDateString('pt-PT') + ' às ' + d.toLocaleTimeString('pt-PT', { hour:'2-digit', minute:'2-digit' }); };
   const setSub = t => { const el = document.getElementById('dm-c-sub'); if (el) el.textContent = t; };
   const agrupar = n => String(n).replace(/(.{4})(?=.)/g, '$1 ');
+  const lojaDe = nome => lojas.find(l => l.nome === nome) || { nome: nome, icone: '💳', cor: '#8B95A5' };
   const BTN = 'width:28px;height:28px;border-radius:9px;display:inline-flex;align-items:center;justify-content:center;background:#212938;border:1px solid rgba(255,255,255,0.08);color:#F2F4F7;cursor:pointer;padding:0;flex-shrink:0';
   const HOME = '<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 11l9-8 9 8"/><path d="M5 10v10h14V10"/></svg>';
   const REFRESH = '<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M21 12a9 9 0 1 1-3-6.7M21 4v5h-5"/></svg>';
@@ -85,32 +87,61 @@ const Cartoes = (() => {
       const d = await api('cartoesLista');
       if (!d.ok) { setSub(''); body.innerHTML = `<p style="color:#FF6B5E;padding:20px">${esc(d.error)}</p>`; return; }
       cartoes = d.cartoes || [];
+      lojas = d.lojas || [];
       setSub(agora());
       render();
+      localizar();
     } catch (e) {
       setSub('');
       body.innerHTML = `<p style="color:#FF6B5E;padding:20px">Erro de rede: ${esc(e.message)}</p>`;
     }
   }
 
+  // Estás perto de alguma loja? Pergunta ao OpenStreetMap só quando a página está aberta.
+  function localizar(){
+    if (!navigator.geolocation) return;
+    const nomes = lojas.map(l => l.nome).filter(n => n !== 'Outra');
+    if (!nomes.length) return;
+    navigator.geolocation.getCurrentPosition(async pos => {
+      try {
+        const pad = nomes.join('|').replace(/["\\]/g, '');
+        const q = `[out:json][timeout:12];nwr["name"~"${pad}",i](around:400,${pos.coords.latitude},${pos.coords.longitude});out tags 30;`;
+        const r = await fetch('https://overpass-api.de/api/interpreter', { method:'POST', body: 'data=' + encodeURIComponent(q) });
+        const d = await r.json();
+        perto = new Set();
+        (d.elements || []).forEach(el => {
+          const nome = ((el.tags || {}).name || '').toLowerCase();
+          lojas.forEach(l => { if (l.nome !== 'Outra' && nome.indexOf(l.nome.toLowerCase()) !== -1) perto.add(l.nome); });
+        });
+        render();
+      } catch (e) { /* sem localização: a lista fica normal */ }
+    }, () => {}, { enableHighAccuracy: false, timeout: 8000, maximumAge: 600000 });
+  }
+
   function render(){
     const body = document.getElementById('dm-c-body');
+    const banner = perto.size
+      ? `<div style="margin-bottom:14px;padding:10px 12px;border-radius:12px;background:rgba(240,169,58,0.1);border:1px solid rgba(240,169,58,0.35);color:#F4D27A;font-size:13px">📍 Estás perto de ${[...perto].map(esc).join(', ')}</div>`
+      : '';
     if (!cartoes.length) {
-      body.innerHTML = '<div style="text-align:center;color:#8B95A5;font-size:13px;padding:40px 20px">Sem cartões ainda.<br>Toca em "+" para adicionar o primeiro.</div>';
+      body.innerHTML = banner + '<div style="text-align:center;color:#8B95A5;font-size:13px;padding:40px 20px">Sem cartões ainda.<br>Toca em "+" para adicionar o primeiro.</div>';
       return;
     }
-    const lojas = LOJAS.filter(l => cartoes.some(c => c.loja === l));
-    body.innerHTML = lojas.map(loja => {
-      const itens = cartoes.filter(c => c.loja === loja);
+    const ordem = [...lojas.filter(l => perto.has(l.nome)), ...lojas.filter(l => !perto.has(l.nome))];
+    const usados = ordem.filter(l => cartoes.some(c => c.loja === l.nome));
+    body.innerHTML = banner + usados.map(l => {
+      const itens = cartoes.filter(c => c.loja === l.nome);
+      const estou = perto.has(l.nome);
       return `<div style="margin-bottom:16px">
         <div style="display:flex;align-items:center;gap:8px;margin:0 2px 8px">
-          <span style="width:26px;height:26px;border-radius:8px;display:inline-flex;align-items:center;justify-content:center;font-size:13px;background:${COR[loja]}22;border:1px solid ${COR[loja]}66;flex-shrink:0">${ICON[loja]}</span>
-          <span style="font-size:10.5px;letter-spacing:.16em;text-transform:uppercase;color:#8B95A5;font-weight:600">${esc(loja)}</span>
+          <span style="width:26px;height:26px;border-radius:8px;display:inline-flex;align-items:center;justify-content:center;font-size:13px;background:${l.cor}22;border:1px solid ${l.cor}66;flex-shrink:0">${esc(l.icone)}</span>
+          <span style="font-size:10.5px;letter-spacing:.16em;text-transform:uppercase;color:#8B95A5;font-weight:600">${esc(l.nome)}</span>
+          ${estou ? '<span style="font-size:10px;color:#F4D27A;background:rgba(240,169,58,0.15);padding:2px 6px;border-radius:6px">perto</span>' : ''}
           <span style="margin-left:auto;font-family:'DM Mono',monospace;font-size:11px;color:${AMBER}">${itens.length}</span>
         </div>
         ${itens.map(c => `
-        <div data-id="${esc(c.id)}" class="dm-c-card" style="display:flex;align-items:center;gap:10px;padding:12px;border-radius:14px;border:1px solid rgba(255,255,255,0.07);background:linear-gradient(135deg,rgba(255,255,255,0.05),rgba(255,255,255,0.01)),#0E1219;margin-bottom:8px;cursor:pointer">
-          <div style="width:3px;align-self:stretch;border-radius:3px;background:${COR[loja]};box-shadow:0 0 8px ${COR[loja]};flex-shrink:0"></div>
+        <div data-id="${esc(c.id)}" class="dm-c-card" style="display:flex;align-items:center;gap:10px;padding:12px;border-radius:14px;border:1px solid ${estou ? 'rgba(240,169,58,0.35)' : 'rgba(255,255,255,0.07)'};background:linear-gradient(135deg,rgba(255,255,255,0.05),rgba(255,255,255,0.01)),#0E1219;margin-bottom:8px;cursor:pointer">
+          <div style="width:3px;align-self:stretch;border-radius:3px;background:${l.cor};box-shadow:0 0 8px ${l.cor};flex-shrink:0"></div>
           <div style="min-width:0;flex:1">
             <div style="font-family:'DM Mono',monospace;font-size:15px;color:#F2F4F7;letter-spacing:.06em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${esc(agrupar(c.numero))}</div>
             <div style="font-size:11px;color:#5C6576;margin-top:3px">${esc(c.titular)}${c.nota ? ' · ' + esc(c.nota) : ''}</div>
@@ -124,23 +155,71 @@ const Cartoes = (() => {
       el.onclick = (e) => {
         if (e.target.closest('[data-copy]')) return;
         const c = cartoes.find(x => x.id === el.dataset.id);
-        if (c) openForm(c);
+        if (c) openDetail(c);
       };
     });
     body.querySelectorAll('[data-copy]').forEach(b => {
       b.onclick = async (e) => {
         e.stopPropagation();
         const c = cartoes.find(x => x.id === b.dataset.copy);
-        if (!c) return;
-        try { await navigator.clipboard.writeText(c.numero); setSub('Número copiado ✓'); setTimeout(() => setSub(agora()), 1500); }
-        catch (err) { setSub('Não foi possível copiar'); setTimeout(() => setSub(agora()), 1500); }
+        if (c) copiar(c.numero);
       };
     });
   }
 
+  async function copiar(texto){
+    try { await navigator.clipboard.writeText(texto); setSub('Número copiado ✓'); }
+    catch (err) { setSub('Não foi possível copiar'); }
+    setTimeout(() => setSub(agora()), 1500);
+  }
+
+  // Ver o cartão: QR grande para a caixa, com o número por baixo
+  function openDetail(c){
+    const l = lojaDe(c.loja);
+    document.body.insertAdjacentHTML('beforeend', `
+    <div id="dm-c-det" style="position:fixed;inset:0;background:rgba(0,0,0,0.7);z-index:9999;display:flex;align-items:flex-end;font-family:'DM Sans',sans-serif">
+      <div style="background:#12161D;border-radius:20px 20px 0 0;width:100%;max-height:92vh;overflow-y:auto;padding:16px 16px calc(16px + env(safe-area-inset-bottom));border-top:1px solid ${l.cor}66">
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px">
+          <div style="display:flex;align-items:center;gap:8px">
+            <span style="width:26px;height:26px;border-radius:8px;display:inline-flex;align-items:center;justify-content:center;font-size:13px;background:${l.cor}22;border:1px solid ${l.cor}66">${esc(l.icone)}</span>
+            <div><div style="font-size:15px;font-weight:700">${esc(l.nome)}</div><div style="font-size:11px;color:#5C6576">${esc(c.titular)}${c.nota ? ' · ' + esc(c.nota) : ''}</div></div>
+          </div>
+          <button id="dm-c-det-x" aria-label="Fechar" style="background:none;border:none;color:#8B95A5;font-size:22px;cursor:pointer;line-height:1">×</button>
+        </div>
+        <div id="dm-c-qr" style="background:#fff;border-radius:18px;padding:18px;display:flex;justify-content:center;align-items:center;min-height:200px"></div>
+        <div style="text-align:center;font-family:'DM Mono',monospace;font-size:16px;letter-spacing:.08em;margin:14px 0 14px">${esc(agrupar(c.numero))}</div>
+        <div style="display:flex;gap:8px">
+          <button id="dm-c-det-copy" style="flex:1;padding:12px;border-radius:12px;border:1px solid rgba(255,255,255,0.08);background:#181D26;color:#F2F4F7;font-weight:600;font-size:14px;cursor:pointer">Copiar número</button>
+          <button id="dm-c-det-edit" style="flex:1;padding:12px;border-radius:12px;border:none;background:#D2A13A;color:#1a1305;font-weight:700;font-size:14px;cursor:pointer">Editar</button>
+        </div>
+      </div>
+    </div>`);
+    const sheet = document.getElementById('dm-c-det');
+    const fechar = () => sheet.remove();
+    document.getElementById('dm-c-det-x').onclick = fechar;
+    sheet.onclick = (e) => { if (e.target === sheet) fechar(); };
+    document.getElementById('dm-c-det-copy').onclick = () => copiar(c.numero);
+    document.getElementById('dm-c-det-edit').onclick = () => { fechar(); openForm(c); };
+
+    const box = document.getElementById('dm-c-qr');
+    if (window.qrcode) {
+      try {
+        const qr = qrcode(0, 'M');
+        qr.addData(String(c.numero));
+        qr.make();
+        box.innerHTML = qr.createSvgTag({ cellSize: 6, margin: 2, scalable: true });
+        const svg = box.querySelector('svg');
+        if (svg) { svg.style.width = '100%'; svg.style.maxWidth = '280px'; svg.style.height = 'auto'; }
+      } catch (e) { box.innerHTML = '<div style="color:#8B95A5;font-size:13px">Não foi possível gerar o QR.</div>'; }
+    } else {
+      box.innerHTML = '<div style="color:#8B95A5;font-size:13px;text-align:center">QR indisponível sem ligação à internet.</div>';
+    }
+  }
+
   function openForm(c){
     const isEdit = !!c;
-    const st = { loja: isEdit ? c.loja : LOJAS[0], titular: isEdit ? c.titular : TITULARES[0] };
+    const st = { loja: isEdit ? c.loja : (lojas[0] ? lojas[0].nome : ''), titular: isEdit ? c.titular : TITULARES[0] };
+    let gerir = false;
     const FIELD = 'width:100%;padding:11px 12px;border-radius:12px;border:1px solid rgba(255,255,255,0.08);background:#181D26;color:#F2F4F7;font-size:15px;outline:none';
 
     document.body.insertAdjacentHTML('beforeend', `
@@ -150,7 +229,10 @@ const Cartoes = (() => {
           <div style="font-size:15px;font-weight:700;color:${AMBER}">${isEdit ? 'Editar cartão' : 'Novo cartão'}</div>
           <button id="dm-c-x" aria-label="Fechar" style="background:none;border:none;color:#8B95A5;font-size:22px;cursor:pointer;line-height:1">×</button>
         </div>
-        <div style="font-size:11px;text-transform:uppercase;letter-spacing:.05em;color:#8B95A5;margin-bottom:6px">Loja</div>
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px">
+          <div style="font-size:11px;text-transform:uppercase;letter-spacing:.05em;color:#8B95A5">Loja</div>
+          <button id="dm-c-gerir" style="background:none;border:none;color:#8B95A5;font-size:12px;text-decoration:underline;cursor:pointer">Gerir lojas</button>
+        </div>
         <div id="dm-c-lojas" style="display:flex;flex-wrap:wrap;gap:6px;margin-bottom:10px"></div>
         <div style="font-size:11px;text-transform:uppercase;letter-spacing:.05em;color:#8B95A5;margin-bottom:6px">Titular</div>
         <div id="dm-c-tit" style="display:flex;flex-wrap:wrap;gap:6px;margin-bottom:10px"></div>
@@ -165,25 +247,76 @@ const Cartoes = (() => {
     </div>`);
 
     const sheet = document.getElementById('dm-c-add');
+    const msg = document.getElementById('dm-c-msg');
     const base = 'flex:0 0 auto;padding:6px 11px;border-radius:20px;font-size:12px;font-weight:600;cursor:pointer;font-family:inherit;white-space:nowrap;';
-    function chips(boxId, values, key, labelFn, cor, bgOn){
-      const box = document.getElementById(boxId);
-      const draw = () => {
-        box.innerHTML = values.map(v => {
-          const on = st[key] === v;
-          return `<button type="button" data-v="${esc(v)}" style="${base}border:1px solid ${on ? cor : 'rgba(255,255,255,0.08)'};background:${on ? bgOn : '#181D26'};color:${on ? cor : '#8B95A5'}">${labelFn(v)}</button>`;
-        }).join('');
+
+    function drawLojas(){
+      const box = document.getElementById('dm-c-lojas');
+      const chips = lojas.map(l => {
+        const on = st.loja === l.nome;
+        if (gerir) {
+          return `<span style="${base}border:1px dashed ${l.cor};background:${l.cor}14;color:${l.cor};display:inline-flex;align-items:center;gap:6px;cursor:default">${esc(l.icone)} ${esc(l.nome)}
+            <button type="button" data-edit="${esc(l.nome)}" aria-label="Editar loja" style="background:none;border:none;color:${AMBER};font:inherit;padding:0 2px;cursor:pointer">✎</button>
+            <button type="button" data-del="${esc(l.nome)}" aria-label="Apagar loja" style="background:none;border:none;color:#FF6B5E;font:inherit;padding:0 2px;cursor:pointer">×</button></span>`;
+        }
+        return `<button type="button" data-v="${esc(l.nome)}" style="${base}border:1px solid ${on ? l.cor : 'rgba(255,255,255,0.08)'};background:${on ? l.cor + '24' : '#181D26'};color:${on ? l.cor : '#8B95A5'}">${esc(l.icone)} ${esc(l.nome)}</button>`;
+      }).join('');
+      const novo = gerir ? `<button type="button" data-new="1" style="${base}border:1px solid rgba(210,161,58,0.4);background:transparent;color:#F4D27A">+ Nova loja</button>` : '';
+      box.innerHTML = chips + novo;
+      box.onclick = async (e) => {
+        const b = e.target.closest('button'); if (!b) return;
+        if (b.dataset.new) return editarLoja(null);
+        if (b.dataset.edit) return editarLoja(lojaDe(b.dataset.edit));
+        if (b.dataset.del) return apagarLoja(b.dataset.del);
+        if (b.dataset.v) { st.loja = b.dataset.v; drawLojas(); }
       };
-      box.onclick = (e) => { const b = e.target.closest('button'); if (!b) return; st[key] = b.dataset.v; draw(); };
-      draw();
     }
-    chips('dm-c-lojas', LOJAS, 'loja', v => `${ICON[v]} ${v}`, AMBER, 'rgba(240,169,58,0.16)');
-    chips('dm-c-tit', TITULARES, 'titular', v => v, '#6EE7B7', 'rgba(52,211,153,0.16)');
+
+    function drawTit(){
+      const box = document.getElementById('dm-c-tit');
+      box.innerHTML = TITULARES.map(v => {
+        const on = st.titular === v;
+        return `<button type="button" data-v="${esc(v)}" style="${base}border:1px solid ${on ? '#34D399' : 'rgba(255,255,255,0.08)'};background:${on ? 'rgba(52,211,153,0.16)' : '#181D26'};color:${on ? '#6EE7B7' : '#8B95A5'}">${esc(v)}</button>`;
+      }).join('');
+      box.onclick = (e) => { const b = e.target.closest('button'); if (!b) return; st.titular = b.dataset.v; drawTit(); };
+    }
+
+    async function recarregarLojas(){
+      try { const d = await api('cartoesLista'); if (d.ok) { lojas = d.lojas || []; cartoes = d.cartoes || cartoes; } } catch (e) {}
+      if (!lojas.some(l => l.nome === st.loja)) st.loja = lojas[0] ? lojas[0].nome : '';
+      drawLojas();
+      render();
+    }
+
+    async function editarLoja(l){
+      const antigo = l ? l.nome : '';
+      const nome = prompt('Nome da loja:', antigo);
+      if (nome === null || !nome.trim()) return;
+      const icone = prompt('Ícone (emoji):', l ? l.icone : '🏷️');
+      if (icone === null) return;
+      const cor = prompt('Cor (hex, ex: #E30613) — deixa igual para manter:', l ? l.cor : '#8B95A5');
+      if (cor === null) return;
+      const d = await api('cartaoLojaGuardar', {}, { antigo, nome: nome.trim(), icone, cor: cor.trim() });
+      if (!d.ok) { alert(d.error || 'Erro ao guardar a loja.'); return; }
+      if (antigo && st.loja === antigo) st.loja = nome.trim();
+      await recarregarLojas();
+    }
+
+    async function apagarLoja(nome){
+      if (!confirm('Apagar a loja "' + nome + '"?')) return;
+      const d = await api('cartaoLojaApagar', {}, { nome });
+      if (!d.ok) { alert(d.error || 'Erro ao apagar a loja.'); return; }
+      await recarregarLojas();
+    }
+
+    drawLojas();
+    drawTit();
+
+    document.getElementById('dm-c-gerir').onclick = () => { gerir = !gerir; document.getElementById('dm-c-gerir').textContent = gerir ? 'Concluir' : 'Gerir lojas'; drawLojas(); };
 
     const close = () => sheet.remove();
     document.getElementById('dm-c-x').onclick = close;
     sheet.onclick = (e) => { if (e.target === sheet) close(); };
-    const msg = document.getElementById('dm-c-msg');
 
     document.getElementById('dm-c-save').onclick = async () => {
       const numero = document.getElementById('dm-c-num').value.replace(/\s+/g, '');
