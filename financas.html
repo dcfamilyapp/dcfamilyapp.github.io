@@ -469,29 +469,56 @@ Auth.protect(function(){
 // Listas de categorias — carregadas da aba "Categorias" da folha do mês
 // atual (endpoint despesasCategorias). Enquanto não carregam, usam uma
 // lista de reserva mínima para o modal não ficar vazio.
-let CATEGORIAS_DESPESA = ['Saude','Beleza','Supermercados','Telecom/Subscricoes','Educacao','Transportes','Vestuario','Desporto','Habitacao','Restaurantes','Ferias','Seguros','Diversos'];
+let CATEGORIAS_DESPESA = ['Saude','Beleza','Supermercados','Subscricoes','Educacao','Transportes','Vestuario','Desporto','Habitacao','Restaurantes','Ferias','Seguros','Diversos'];
 let CATEGORIAS_RECEITA = ['Vencimentos','Apoios','Outros','Reembolsos'];
 let CODIGOS_PAGAMENTO  = ['R','MB','TB','PS','SR','DD','CC'];
 let categoriasLoaded   = false;
+
+// Cache local das categorias: aparecem logo ao abrir a app; em segundo plano
+// vai-se buscar a folha e atualiza-se só se tiver mudado.
+const CATS_CACHE_KEY = 'dm_cats_v1';
+function catsCacheLer(){
+  try {
+    const c = JSON.parse(localStorage.getItem(CATS_CACHE_KEY) || 'null');
+    if (c && c.catDespesa && c.catDespesa.length) return c;
+  } catch(e) {}
+  return null;
+}
+function catsCacheGravar(){
+  try { localStorage.setItem(CATS_CACHE_KEY, JSON.stringify({ catDespesa: CATEGORIAS_DESPESA, pagamento: CODIGOS_PAGAMENTO, catReceita: CATEGORIAS_RECEITA })); } catch(e) {}
+}
+(function catsInicio(){
+  const c = catsCacheLer();
+  if (!c) return;
+  CATEGORIAS_DESPESA = c.catDespesa;
+  if (c.pagamento && c.pagamento.length) CODIGOS_PAGAMENTO = c.pagamento;
+  if (c.catReceita && c.catReceita.length) CATEGORIAS_RECEITA = c.catReceita;
+  categoriasLoaded = true;
+})();
 
 // Sugestões de descrição por categoria, mostradas como chips na Entrada
 // rápida. Categorias sem entrada aqui não mostram sugestões.
 const QUICK_DESC_SUGGESTIONS = {}; // preenchido a partir da aba "Sugestões" da folha (ver loadDescricoes)
 
-function loadCategorias(){
-  if (categoriasLoaded) return Promise.resolve();
+// force = true vai sempre à folha (atualização em segundo plano).
+function loadCategorias(force){
+  if (categoriasLoaded && !force) return Promise.resolve();
   return fetch(API() + '&action=despesasCategorias')
     .then(r => r.json())
     .then(d => {
       if (d.ok) {
+        const antes = JSON.stringify([CATEGORIAS_DESPESA, CATEGORIAS_RECEITA]);
         if (d.catDespesa.length) CATEGORIAS_DESPESA = d.catDespesa;
         if (d.pagamento.length)  CODIGOS_PAGAMENTO  = d.pagamento;
         if (d.catReceita.length) CATEGORIAS_RECEITA = d.catReceita;
         categoriasLoaded = true;
+        catsCacheGravar();
+        if (antes !== JSON.stringify([CATEGORIAS_DESPESA, CATEGORIAS_RECEITA]) && document.getElementById('qe-cat-chips')) qeRenderCatChips();
       }
     })
-    .catch(() => {}); // se falhar, mantém as listas de reserva
+    .catch(() => {}); // se falhar, mantém o que já está em cache
 }
+setTimeout(() => { loadCategorias(true); }, 0);
 
 // Junta às sugestões fixas as descrições já usadas na folha (por categoria).
 function loadDescricoes(){
@@ -714,6 +741,11 @@ let _qeLastDrag = 0;
 function qeRenderCatChips(){
   const box = document.getElementById('qe-cat-chips');
   if (!box) return;
+  // Enquanto não chegam as categorias reais da folha, não mostra nomes de reserva (podem estar desatualizados)
+  if (!categoriasLoaded) {
+    box.innerHTML = '<span style="font-size:12.5px;color:var(--muted)">A carregar categorias…</span>';
+    return;
+  }
   const base = 'flex:0 0 auto;padding:7px 13px;border-radius:20px;font-size:12.5px;font-weight:600;cursor:pointer;font-family:inherit;white-space:nowrap;';
   const chips = CATEGORIAS_DESPESA.map((c, i) => {
     const e = c.replace(/'/g, "\\'");
@@ -735,11 +767,15 @@ async function qeAddCat(){
   const t = prompt('Tipo: escreve 1 para Despesa ou 2 para Receita', '1');
   if (t === null) return;
   const tipo = String(t).trim() === '2' ? 'receita' : 'despesa';
-  const ok = await qePostSugg('categoriaAdicionar', { tipo: tipo, nome: nome.trim() });
+  const n = nome.trim();
+  const ok = await qePostSugg('categoriaAdicionar', { tipo: tipo, nome: n });
   if (!ok) return;
-  categoriasLoaded = false;
-  await loadCategorias();
-  if (tipo === 'despesa') qeSetCat(nome.trim());
+  // Acrescenta já localmente (sem ir à folha) e guarda na cache
+  const lista = tipo === 'receita' ? CATEGORIAS_RECEITA : CATEGORIAS_DESPESA;
+  if (!lista.some(x => x.toLowerCase() === n.toLowerCase())) lista.push(n);
+  categoriasLoaded = true;
+  catsCacheGravar();
+  if (tipo === 'despesa') qeSetCat(n);
   qeRenderCatChips();
 }
 
