@@ -396,7 +396,7 @@ const Tickets = (() => {
         <div style="display:flex;gap:8px">
           <input type="file" id="dm-t-file" accept="image/*,.pdf,.doc,.docx,.txt" style="display:none">
           <button id="dm-t-attach-btn" title="Anexar ficheiro" style="width:44px;flex-shrink:0;padding:12px 0;border:1px solid rgba(255,255,255,0.08);border-radius:9px;background:#181D26;color:#8B95A5;font-size:16px;cursor:pointer">📎</button>
-          <button id="dm-t-send" style="flex:1;padding:12px;border:none;border-radius:9px;background:#D2A13A;color:#1a1305;font-weight:700;font-size:13.5px;cursor:pointer;font-family:inherit">Responder</button>
+          <button id="dm-t-send" style="flex:1;padding:12px;border:none;border-radius:9px;background:#D2A13A;color:#1a1305;font-weight:700;font-size:13.5px;cursor:pointer;font-family:inherit">Gravar</button>
         </div>
         <div id="dm-t-detail-msg" style="margin-top:8px;font-size:12px;text-align:center;min-height:15px"></div>
       </div>`;
@@ -404,18 +404,10 @@ const Tickets = (() => {
     let selectedStatus = t.status;
     let statusChanged = false;
 
-    document.getElementById('dm-t-status').onchange = async (e) => {
-      const novo = e.target.value;
-      const msgEl = document.getElementById('dm-t-detail-msg');
-      e.target.disabled = true;
-      const res = await api('setStatus', { number, status: novo }, 'POST');
-      e.target.disabled = false;
-      if (res.ok) { renderDetail(number); }
-      else {
-        e.target.value = t.status;
-        msgEl.style.color = '#FF6B5E';
-        msgEl.textContent = 'Erro: ' + (res.error || 'desconhecido');
-      }
+    document.getElementById('dm-t-status').onchange = (e) => {
+      selectedStatus = e.target.value;
+      statusChanged = selectedStatus !== t.status;
+      document.getElementById('dm-t-detail-msg').textContent = '';
     };
 
     document.getElementById('dm-t-category').onchange = async (e) => {
@@ -423,19 +415,14 @@ const Tickets = (() => {
       if (val === OPCAO_NOVA) {
         const nova = await criarCategoria();
         if (nova) {
-          const r = await api('setCategory', { number, category: nova }, 'POST');
-          if (r.ok) { renderDetail(number); return; }
-          document.getElementById('dm-t-detail-msg').textContent = 'Erro: ' + (r.error || 'desconhecido');
+          const op = new Option(nova, nova, true, true);
+          e.target.add(op);
+          e.target.value = nova;
+        } else {
+          e.target.value = t.category || '';
         }
-        e.target.value = t.category || '';
-        return;
       }
-      e.target.disabled = true;
-      const res = val
-        ? await api('setCategory', { number, category: val }, 'POST')
-        : { ok: true }; // "Sem tipo" — não há ação de remover; fica como está no GitHub
-      e.target.disabled = false;
-      if (!res.ok) document.getElementById('dm-t-detail-msg').textContent = 'Erro: ' + (res.error||'desconhecido');
+      document.getElementById('dm-t-detail-msg').textContent = '';
     };
 
     document.getElementById('dm-t-voltar-in').onclick = () => renderList();
@@ -482,30 +469,40 @@ const Tickets = (() => {
       const ta  = document.getElementById('dm-t-reply');
       const msg = document.getElementById('dm-t-detail-msg');
       let val = ta.value.trim();
+      const catSel = document.getElementById('dm-t-category').value;
+      const catChanged = !!catSel && catSel !== OPCAO_NOVA && catSel !== (t.category || '');
 
-      if (!val && !pendingFile && !statusChanged) { msg.style.color = '#FF6B5E'; msg.textContent = 'Escreve algo, anexa um ficheiro ou muda o estado.'; return; }
-
-      btn.disabled = true; attachBtn.disabled = true;
-
-      if (pendingFile) {
-        btn.textContent = 'A enviar anexo...';
-        const b64 = await readFileAsBase64(pendingFile);
-        const up = await apiUpload(number, pendingFile.name, pendingFile.type, b64);
-        if (!up.ok) {
-          btn.disabled = false; attachBtn.disabled = false; btn.textContent = 'Responder';
-          msg.style.color = '#FF6B5E'; msg.textContent = 'Erro no anexo: ' + (up.error||'desconhecido');
-          return;
-        }
-        val = val ? val + '\n\n' + up.markdown : up.markdown;
+      if (!val && !pendingFile && !statusChanged && !catChanged) {
+        msg.style.color = '#FF6B5E'; msg.textContent = 'Nada para gravar.';
+        return;
       }
 
-      btn.textContent = 'A enviar...';
-      const params = { number, body: val };
-      if (statusChanged) params.status = selectedStatus;
-      const res = await api('addComment', params, 'POST');
-      btn.disabled = false; attachBtn.disabled = false; btn.textContent = 'Responder';
-      if (res.ok) { renderDetail(number); }
-      else { msg.style.color = '#FF6B5E'; msg.textContent = 'Erro: ' + (res.error||'desconhecido'); }
+      btn.disabled = true; attachBtn.disabled = true; btn.textContent = 'A gravar...';
+      try {
+        if (statusChanged) {
+          const r = await api('setStatus', { number, status: selectedStatus }, 'POST');
+          if (!r.ok) throw new Error(r.error || 'estado');
+        }
+        if (catChanged) {
+          const r = await api('setCategory', { number, category: catSel }, 'POST');
+          if (!r.ok) throw new Error(r.error || 'tipo');
+        }
+        if (pendingFile) {
+          btn.textContent = 'A enviar anexo...';
+          const b64 = await readFileAsBase64(pendingFile);
+          const up = await apiUpload(number, pendingFile.name, pendingFile.type, b64);
+          if (!up.ok) throw new Error('anexo: ' + (up.error || 'desconhecido'));
+          val = val ? val + '\n\n' + up.markdown : up.markdown;
+        }
+        if (val) {
+          const r = await api('addComment', { number, body: val }, 'POST');
+          if (!r.ok) throw new Error(r.error || 'resposta');
+        }
+        renderDetail(number);
+      } catch (e) {
+        btn.disabled = false; attachBtn.disabled = false; btn.textContent = 'Gravar';
+        msg.style.color = '#FF6B5E'; msg.textContent = 'Erro: ' + e.message;
+      }
     };
   }
 
