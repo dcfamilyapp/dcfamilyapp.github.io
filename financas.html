@@ -367,9 +367,39 @@ async function openMes(fileId, label, isCurrent){
   }
 }
 
+// Lista de categorias com barras; ao tocar abre os movimentos dessa categoria
+function catRowsHTML(lista, tipo, cor, vazio){
+  if (!lista.length) return `<div style="color:var(--muted);font-size:13px">${vazio}</div>`;
+  const maxVal = lista[0].total || 1;
+  return lista.map((c, i) => `
+    <div class="cat-row" style="cursor:pointer" onclick="toggleCatDet('${tipo}',${i})">
+      <div class="cat-name">${c.cat}</div>
+      <div class="cat-bar-bg"><div class="cat-bar" style="width:${Math.round(c.total/maxVal*100)}%;background:${cor}"></div></div>
+      <div class="cat-val">${eur(c.total)}</div>
+    </div>
+    <div id="catdet-${tipo}-${i}" style="display:none;padding:2px 0 10px">${catItensHTML(c.itens || [])}</div>`).join('');
+}
+
+function catItensHTML(itens){
+  if (!itens.length) return `<div style="color:var(--muted);font-size:12px;padding:6px 0 0 12px">Sem movimentos.</div>`;
+  return itens.map(m => `
+    <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;padding:7px 0 7px 12px;border-left:2px solid var(--border-soft)">
+      <div style="min-width:0">
+        <div style="font-size:12.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${m.desc || '—'}</div>
+        <div style="font-size:11px;color:var(--muted);margin-top:2px">${m.data}</div>
+      </div>
+      <div style="font-family:'DM Mono',monospace;font-size:12px;white-space:nowrap">${eur(m.val)}</div>
+    </div>`).join('');
+}
+
+function toggleCatDet(tipo, i){
+  const el = document.getElementById('catdet-' + tipo + '-' + i);
+  if (el) el.style.display = el.style.display === 'none' ? 'block' : 'none';
+}
+
 function renderDetail(label, d, isCurrent){
   const cats = d.categorias || [];
-  const maxVal = cats.length ? cats[0].total : 1;
+  const catsRec = d.categoriasRec || [];
   $('fab-add-month').style.display = 'none';
 
   $('app').innerHTML = `
@@ -410,13 +440,13 @@ function renderDetail(label, d, isCurrent){
     </div>` : ''}
 
     <div class="card">
+      <div class="card-title">RECEITAS POR CATEGORIA</div>
+      ${catRowsHTML(catsRec, 'rec', 'var(--mint)', 'Sem receitas este mês.')}
+    </div>
+
+    <div class="card">
       <div class="card-title">DESPESAS POR CATEGORIA</div>
-      ${cats.map(c=>`
-        <div class="cat-row">
-          <div class="cat-name">${c.cat}</div>
-          <div class="cat-bar-bg"><div class="cat-bar" style="width:${Math.round(c.total/maxVal*100)}%"></div></div>
-          <div class="cat-val">${eur(c.total)}</div>
-        </div>`).join('')}
+      ${catRowsHTML(cats, 'desp', 'var(--amber)', 'Sem despesas este mês.')}
     </div>`;
 
   if (isCurrent) loadRecentesMovimentos();
