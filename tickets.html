@@ -479,7 +479,8 @@ const Tickets = (() => {
 
       btn.disabled = true; attachBtn.disabled = true; btn.textContent = 'A gravar...';
       try {
-        if (statusChanged) {
+        // Com resposta, o estado vai junto no addComment (senão o backend volta a "Novo")
+        if (statusChanged && !val && !pendingFile) {
           const r = await api('setStatus', { number, status: selectedStatus }, 'POST');
           if (!r.ok) throw new Error(r.error || 'estado');
         }
@@ -495,7 +496,7 @@ const Tickets = (() => {
           val = val ? val + '\n\n' + up.markdown : up.markdown;
         }
         if (val) {
-          const r = await api('addComment', { number, body: val }, 'POST');
+          const r = await api('addComment', { number, body: val, status: selectedStatus }, 'POST');
           if (!r.ok) throw new Error(r.error || 'resposta');
         }
         renderDetail(number);
