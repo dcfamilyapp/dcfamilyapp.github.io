@@ -12,10 +12,10 @@
 <style>
 @import url('https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=DM+Mono:wght@400;500&display=swap');
 *,*::before,*::after{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
-html,body{height:100%;background:#0A0D12;color:#F2F4F7;font-family:'DM Sans',sans-serif;-webkit-font-smoothing:antialiased;overflow:hidden}
+html,body{height:100%;height:100dvh;background:#0A0D12;color:#F2F4F7;font-family:'DM Sans',sans-serif;-webkit-font-smoothing:antialiased;overflow:hidden}
 button{-webkit-appearance:none;appearance:none;font-family:inherit}
 input{font-family:inherit}
-#fl-app{position:fixed;inset:0;display:flex;flex-direction:column;max-width:560px;margin:0 auto}
+#fl-app{position:fixed;inset:0;height:100dvh;display:flex;flex-direction:column;max-width:560px;margin:0 auto}
 #fl-header{padding:max(56px,calc(env(safe-area-inset-top) + 16px)) 20px 14px;border-bottom:1px solid rgba(255,255,255,0.06)}
 #fl-header-row{display:grid;grid-template-columns:28px 1fr 28px;align-items:center;gap:10px}
 .fl-ib{width:28px;height:28px;border-radius:9px;background:#212938;border:none;color:#F2F4F7;display:flex;align-items:center;justify-content:center;cursor:pointer}
@@ -41,7 +41,7 @@ input{font-family:inherit}
 .fl-badge{display:inline-block;font-size:10.5px;font-weight:600;padding:2px 8px;border-radius:999px;margin-left:6px;vertical-align:2px;background:rgba(52,211,153,.15);color:#34D399}
 .fl-item-orig{font-size:12px;color:#8B95A5;font-style:italic;margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .fl-empty{color:#8B95A5;font-size:14px;padding:18px 4px}
-#fl-sheet-bg{position:fixed;inset:0;background:rgba(0,0,0,.55);display:none;z-index:50}
+#fl-sheet-bg{position:fixed;inset:0;height:100dvh;background:rgba(0,0,0,.55);display:none;z-index:50}
 #fl-sheet{position:fixed;left:0;right:0;bottom:0;max-width:560px;margin:0 auto;max-height:80vh;max-height:80dvh;overflow-y:auto;-webkit-overflow-scrolling:touch;background:#12161E;border-radius:22px 22px 0 0;padding:14px 20px calc(24px + env(safe-area-inset-bottom));transform:translateY(100%);transition:transform .25s ease;z-index:51}
 #fl-sheet.open{transform:translateY(0)}
 .fl-grab{width:40px;height:4px;border-radius:2px;background:rgba(255,255,255,.2);margin:0 auto 14px}
@@ -63,7 +63,7 @@ input{font-family:inherit}
 .fl-btn-primary{background:#5B8DEF;color:#fff}
 .fl-btn-ghost{background:#1C2230;color:#F2F4F7;border:1px solid rgba(255,255,255,.08)}
 .fl-btn-danger{background:transparent;color:#FF6B5E;border:1px solid rgba(255,107,94,.35)}
-#fl-det{position:fixed;inset:0;background:#0A0D12;z-index:40;display:flex;flex-direction:column;max-width:560px;margin:0 auto}
+#fl-det{position:fixed;inset:0;height:100dvh;background:#0A0D12;z-index:40;display:flex;flex-direction:column;max-width:560px;margin:0 auto}
 #fl-det-header{display:grid;grid-template-columns:28px 1fr 28px;align-items:center;gap:10px;padding:max(56px,calc(env(safe-area-inset-top) + 16px)) 20px 14px;border-bottom:1px solid rgba(255,255,255,0.06)}
 #fl-det-title{text-align:center;font-size:16px;font-weight:600;color:#8B95A5}
 #fl-det-body{flex:1;overflow-y:auto;padding:20px 20px calc(40px + env(safe-area-inset-bottom));-webkit-overflow-scrolling:touch}
