@@ -316,6 +316,13 @@ body.drawer-open #drawer{ transform:translateX(0); }
       Cartões
     </button>
 
+    <button class="drawer-item" id="nav-filmes" type="button">
+      <div class="drawer-item-icon" style="background:rgba(91,141,239,0.15);color:#5B8DEF">
+        <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="3" width="20" height="18" rx="2"/><path d="M7 3v18"/><path d="M17 3v18"/><path d="M2 8h5"/><path d="M2 13h5"/><path d="M2 18h5"/><path d="M17 8h5"/><path d="M17 13h5"/><path d="M17 18h5"/></svg>
+      </div>
+      Filmes
+    </button>
+
     <button class="drawer-item" id="nav-resumo-semanal" type="button">
       <div class="drawer-item-icon" style="background:rgba(210,161,58,0.15);color:#D2A13A">
         <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M8 2v4M16 2v4M3 10h18M5 4h14a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2z"/></svg>
@@ -795,6 +802,13 @@ body.drawer-open #drawer{ transform:translateX(0); }
       closeDrawer();
       setTimeout(()=>{
         location.href = 'cartoes.html';
+      }, 260);
+    });
+
+    document.getElementById('nav-filmes').addEventListener('click', () => {
+      closeDrawer();
+      setTimeout(()=>{
+        location.href = 'filmes.html';
       }, 260);
     });
 
