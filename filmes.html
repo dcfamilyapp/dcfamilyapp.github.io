@@ -63,6 +63,10 @@ input{font-family:inherit}
 .fl-btn-primary{background:#5B8DEF;color:#fff}
 .fl-btn-ghost{background:#1C2230;color:#F2F4F7;border:1px solid rgba(255,255,255,.08)}
 .fl-btn-danger{background:transparent;color:#FF6B5E;border:1px solid rgba(255,107,94,.35)}
+#fl-det{position:fixed;inset:0;background:#0A0D12;z-index:40;display:flex;flex-direction:column;max-width:560px;margin:0 auto}
+#fl-det-header{display:grid;grid-template-columns:28px 1fr 28px;align-items:center;gap:10px;padding:max(56px,calc(env(safe-area-inset-top) + 16px)) 20px 14px;border-bottom:1px solid rgba(255,255,255,0.06)}
+#fl-det-title{text-align:center;font-size:16px;font-weight:600;color:#8B95A5}
+#fl-det-body{flex:1;overflow-y:auto;padding:20px 20px calc(40px + env(safe-area-inset-bottom));-webkit-overflow-scrolling:touch}
 #fl-toast{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(24px + env(safe-area-inset-bottom));background:#1C2230;border:1px solid rgba(255,255,255,.1);padding:10px 16px;border-radius:12px;font-size:13.5px;display:none;z-index:60}
 </style>
 </head>
@@ -93,8 +97,14 @@ input{font-family:inherit}
   </div>
 </div>
 
-<div id="fl-sheet-bg"></div>
-<div id="fl-sheet"><div class="fl-grab"></div><div id="fl-sheet-body"></div></div>
+<div id="fl-det" style="display:none">
+  <div id="fl-det-header">
+    <button class="fl-ib" id="fl-det-back" aria-label="Voltar"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M15 18l-6-6 6-6"/></svg></button>
+    <div id="fl-det-title">Filme</div>
+    <span></span>
+  </div>
+  <div id="fl-det-body"></div>
+</div>
 <div id="fl-toast"></div>
 
 <script>
@@ -212,17 +222,18 @@ const Filmes = (() => {
     return f ? f.estado : null;
   }
 
-  async function abrir(id){
+  function abrir(id){ location.hash = 'filme=' + Number(id); }
+
+  async function carregarDetalhe(id){
     detalheId = Number(id);
-    $('fl-sheet-bg').style.display = 'block';
-    $('fl-sheet').classList.add('open');
-    $('fl-sheet-body').innerHTML = '<div class="fl-empty">A carregar…</div>';
+    $('fl-det').style.display = 'flex';
+    $('fl-det-body').innerHTML = '<div class="fl-empty">A carregar…</div>';
     try {
       const d = await api('filmeDetalhe', { id });
       if (!d.ok) throw new Error(d.error || 'erro');
       mostrarDetalhe(d);
     } catch (e) {
-      $('fl-sheet-body').innerHTML = '<div class="fl-empty" style="color:#FF6B5E">Erro: ' + esc(e.message) + '</div>';
+      $('fl-det-body').innerHTML = '<div class="fl-empty" style="color:#FF6B5E">Erro: ' + esc(e.message) + '</div>';
     }
   }
 
@@ -247,7 +258,7 @@ const Filmes = (() => {
                 <button class="fl-btn fl-btn-danger" data-acao="remover">Remover da lista</button>`;
     }
 
-    $('fl-sheet-body').innerHTML = `
+    $('fl-det-body').innerHTML = `
       <div class="fl-det-top">
         ${d.poster ? `<img class="fl-det-poster" src="${esc(d.poster)}" alt="">` : '<div class="fl-det-poster"></div>'}
         <div class="fl-det-info">
@@ -260,15 +271,23 @@ const Filmes = (() => {
       ${atores ? `<div class="fl-cast-title">Elenco</div><div class="fl-cast">${atores}</div>` : ''}
       <div class="fl-btns">${botoes}</div>`;
 
-    $('fl-sheet-body').querySelectorAll('[data-acao]').forEach(b => {
+    $('fl-det-body').querySelectorAll('[data-acao]').forEach(b => {
       b.addEventListener('click', () => acao(d, b.dataset.acao));
     });
   }
 
   function fechar(){
-    $('fl-sheet').classList.remove('open');
-    $('fl-sheet-bg').style.display = 'none';
+    $('fl-det').style.display = 'none';
     detalheId = null;
+  }
+
+  function voltar(){
+    if (location.hash.indexOf('#filme=') === 0) history.back(); else fechar();
+  }
+
+  function route(){
+    const m = location.hash.match(/^#filme=(\d+)$/);
+    if (m) carregarDetalhe(m[1]); else fechar();
   }
 
   async function acao(d, a){
@@ -286,7 +305,7 @@ const Filmes = (() => {
         else lista.push({ id: d.id, titulo: d.titulo, ano: d.ano, poster: d.poster, estado: a, por: '', original: d.original || '' });
         toast(a === 'visto' ? 'Marcado como visto' : 'Adicionado a "Quero ver"');
       }
-      fechar();
+      voltar();
       render();
     } catch (e) {
       toast('Erro: ' + e.message);
@@ -301,13 +320,15 @@ const Filmes = (() => {
     $('fl-q').addEventListener('input', e => { if (!e.target.value.trim()) pesquisar(''); });
     $('fl-results').addEventListener('click', e => { const it = e.target.closest('.fl-item'); if (it) abrir(it.dataset.id); });
     $('fl-list').addEventListener('click', e => { const it = e.target.closest('.fl-item'); if (it) abrir(it.dataset.id); });
-    $('fl-sheet-bg').addEventListener('click', fechar);
+    $('fl-det-back').addEventListener('click', voltar);
+    window.addEventListener('hashchange', route);
   }
 
   function open(){
     $('fl-app').style.display = 'flex';
     bind();
     load();
+    route();
   }
 
   return { open };
