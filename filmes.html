@@ -76,6 +76,15 @@ input{font-family:inherit}
 .fl-cast{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-top:16px}
 .fl-cast .fl-actor-foto,.fl-cast .fl-actor-foto-ph{width:60px;height:60px}
 .fl-cast .fl-actor-nome{font-size:11px;margin-top:5px;line-height:1.2}
+.fl-search-fake{width:100%;text-align:left;padding:12px 14px;border-radius:12px;background:#181D26;border:1px solid rgba(255,255,255,0.08);color:#8B95A5;font-size:15px;cursor:pointer;margin-bottom:14px}
+#fl-sp{position:fixed;inset:0;height:100dvh;background:#0A0D12;z-index:30;flex-direction:column;max-width:560px;margin:0 auto}
+.fl-sp-top{display:flex;gap:10px;align-items:center;padding:max(56px,calc(env(safe-area-inset-top) + 16px)) 20px 12px;border-bottom:1px solid rgba(255,255,255,0.06)}
+.fl-sp-input{position:relative;flex:1;min-width:0}
+.fl-sp-input input{width:100%;padding:11px 38px 11px 13px;border-radius:12px;background:#181D26;border:1px solid rgba(255,255,255,0.08);color:#F2F4F7;font-size:16px;outline:none}
+.fl-q-x{position:absolute;right:7px;top:50%;transform:translateY(-50%);width:26px;height:26px;border-radius:50%;border:none;background:#2A3242;color:#F2F4F7;font-size:17px;line-height:1;cursor:pointer;display:none;align-items:center;justify-content:center}
+.fl-q-x.on{display:flex}
+.fl-sp-cancel{background:none;border:none;color:#5B8DEF;font-size:15px;font-weight:600;cursor:pointer;padding:6px 2px;white-space:nowrap}
+#fl-sp-body{flex:1;overflow-y:auto;padding:16px 20px calc(40px + env(safe-area-inset-bottom));-webkit-overflow-scrolling:touch}
 #fl-toast{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(24px + env(safe-area-inset-bottom));background:#1C2230;border:1px solid rgba(255,255,255,.1);padding:10px 16px;border-radius:12px;font-size:13.5px;display:none;z-index:60}
 </style>
 </head>
@@ -97,13 +106,20 @@ input{font-family:inherit}
       <button class="fl-tab" data-tab="quero">Quero ver</button>
       <button class="fl-tab" data-tab="visto">Já vi</button>
     </div>
-    <form class="fl-search" id="fl-search-form">
-      <input id="fl-q" type="search" placeholder="Pesquisar filme…" autocomplete="off">
-      <button type="submit">Pesquisar</button>
-    </form>
-    <div id="fl-results"></div>
+    <button class="fl-search-fake" id="fl-open-search" type="button">🔍&nbsp; Pesquisar filme…</button>
     <div id="fl-list"></div>
   </div>
+</div>
+
+<div id="fl-sp" style="display:none">
+  <form class="fl-sp-top" id="fl-search-form">
+    <div class="fl-sp-input">
+      <input id="fl-q" type="search" placeholder="Pesquisar filme…" autocomplete="off" enterkeyhint="search">
+      <button type="button" id="fl-q-clear" class="fl-q-x" aria-label="Limpar pesquisa">×</button>
+    </div>
+    <button type="button" id="fl-sp-close" class="fl-sp-cancel">Cancelar</button>
+  </form>
+  <div id="fl-sp-body"><div id="fl-results"></div></div>
 </div>
 
 <div id="fl-det" style="display:none">
@@ -320,12 +336,41 @@ const Filmes = (() => {
     }
   }
 
+  let tmrPesquisa = null;
+
+  function abrirPesquisa(){
+    $('fl-sp').style.display = 'flex';
+    setTimeout(() => $('fl-q').focus(), 60);
+  }
+
+  function fecharPesquisa(){
+    clearTimeout(tmrPesquisa);
+    $('fl-sp').style.display = 'none';
+    $('fl-q').value = '';
+    $('fl-q-clear').classList.remove('on');
+    resultados = null;
+    render();
+  }
+
   function bind(){
     $('fl-home').addEventListener('click', () => { location.href = 'index.html'; });
     $('fl-refresh').addEventListener('click', load);
     document.querySelectorAll('.fl-tab').forEach(b => b.addEventListener('click', () => { tab = b.dataset.tab; render(); }));
-    $('fl-search-form').addEventListener('submit', e => { e.preventDefault(); pesquisar($('fl-q').value); });
-    $('fl-q').addEventListener('input', e => { if (!e.target.value.trim()) pesquisar(''); });
+    $('fl-open-search').addEventListener('click', abrirPesquisa);
+    $('fl-sp-close').addEventListener('click', fecharPesquisa);
+    $('fl-q-clear').addEventListener('click', () => {
+      $('fl-q').value = '';
+      $('fl-q-clear').classList.remove('on');
+      pesquisar('');
+      $('fl-q').focus();
+    });
+    $('fl-search-form').addEventListener('submit', e => { e.preventDefault(); clearTimeout(tmrPesquisa); pesquisar($('fl-q').value); });
+    $('fl-q').addEventListener('input', e => {
+      const v = e.target.value;
+      $('fl-q-clear').classList.toggle('on', !!v);
+      clearTimeout(tmrPesquisa);
+      tmrPesquisa = setTimeout(() => pesquisar(v), 450);
+    });
     $('fl-results').addEventListener('click', e => { const it = e.target.closest('.fl-item'); if (it) abrir(it.dataset.id); });
     $('fl-list').addEventListener('click', e => { const it = e.target.closest('.fl-item'); if (it) abrir(it.dataset.id); });
     $('fl-det-back').addEventListener('click', voltar);
