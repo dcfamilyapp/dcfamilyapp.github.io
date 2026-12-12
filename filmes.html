@@ -46,7 +46,7 @@ input{font-family:inherit}
 #fl-sheet.open{transform:translateY(0)}
 .fl-grab{width:40px;height:4px;border-radius:2px;background:rgba(255,255,255,.2);margin:0 auto 14px}
 .fl-det-top{display:flex;gap:14px}
-.fl-det-poster{width:110px;height:165px;border-radius:12px;background:#212938;object-fit:cover;flex-shrink:0}
+.fl-det-poster{width:120px;height:180px;border-radius:12px;background:#212938;object-fit:cover;flex-shrink:0}
 .fl-det-info{flex:1;min-width:0}
 .fl-det-title{font-size:20px;font-weight:700;line-height:1.2}
 .fl-det-meta{font-size:12.5px;color:#8B95A5;margin-top:6px;line-height:1.5}
@@ -66,7 +66,16 @@ input{font-family:inherit}
 #fl-det{position:fixed;inset:0;height:100dvh;background:#0A0D12;z-index:40;display:flex;flex-direction:column;max-width:560px;margin:0 auto}
 #fl-det-header{display:grid;grid-template-columns:28px 1fr 28px;align-items:center;gap:10px;padding:max(56px,calc(env(safe-area-inset-top) + 16px)) 20px 14px;border-bottom:1px solid rgba(255,255,255,0.06)}
 #fl-det-title{text-align:center;font-size:16px;font-weight:600;color:#8B95A5}
-#fl-det-body{flex:1;overflow-y:auto;padding:20px 20px calc(40px + env(safe-area-inset-bottom));-webkit-overflow-scrolling:touch}
+#fl-det-body{flex:1;overflow:hidden;padding:20px 20px calc(40px + env(safe-area-inset-bottom));-webkit-overflow-scrolling:touch}
+.fl-det-info{flex:1;min-width:0;display:flex;flex-direction:column}
+.fl-mini-row{margin-top:auto;display:flex;gap:6px;flex-wrap:wrap}
+.fl-mini{padding:6px 10px;border-radius:9px;border:1px solid rgba(255,255,255,.12);background:#1C2230;color:#F2F4F7;font-size:12px;font-weight:600;cursor:pointer}
+.fl-mini-primary{background:#5B8DEF;border-color:#5B8DEF;color:#fff}
+.fl-mini-danger{background:transparent;color:#FF6B5E;border-color:rgba(255,107,94,.4)}
+.fl-sin{display:-webkit-box;-webkit-line-clamp:9;-webkit-box-orient:vertical;overflow:hidden;font-size:13.5px;line-height:1.5;color:#C9CED8;margin-top:16px}
+.fl-cast{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-top:16px}
+.fl-cast .fl-actor-foto,.fl-cast .fl-actor-foto-ph{width:60px;height:60px}
+.fl-cast .fl-actor-nome{font-size:11px;margin-top:5px;line-height:1.2}
 #fl-toast{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(24px + env(safe-area-inset-bottom));background:#1C2230;border:1px solid rgba(255,255,255,.1);padding:10px 16px;border-radius:12px;font-size:13.5px;display:none;z-index:60}
 </style>
 </head>
@@ -100,7 +109,7 @@ input{font-family:inherit}
 <div id="fl-det" style="display:none">
   <div id="fl-det-header">
     <button class="fl-ib" id="fl-det-back" aria-label="Voltar"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M15 18l-6-6 6-6"/></svg></button>
-    <div id="fl-det-title">Filme</div>
+    <div id="fl-det-title"></div>
     <span></span>
   </div>
   <div id="fl-det-body"></div>
@@ -239,23 +248,22 @@ const Filmes = (() => {
 
   function mostrarDetalhe(d){
     const estado = estadoDe(d.id);
-    const meta = [d.ano, d.duracao ? d.duracao + ' min' : '', (d.generos || []).join(', ')].filter(Boolean).join(' · ');
-    const atores = (d.atores || []).map(a => `
+    const meta = [d.ano, d.duracao ? d.duracao + ' min' : ''].filter(Boolean).join(' · ');
+    const generos = (d.generos || []).slice(0, 3).join(', ');
+    const atores = (d.atores || []).slice(0, 4).map(a => `
       <div class="fl-actor">
         ${a.foto ? `<img class="fl-actor-foto" src="${esc(a.foto)}" alt="" loading="lazy">` : '<div class="fl-actor-foto-ph"></div>'}
         <div class="fl-actor-nome">${esc(a.nome)}</div>
-        <div class="fl-actor-pers">${esc(a.personagem)}</div>
       </div>`).join('');
 
-    let botoes = '';
+    let botoes;
     if (!estado) {
-      botoes = `<button class="fl-btn fl-btn-primary" data-acao="quero">+ Quero ver</button>
-                <button class="fl-btn fl-btn-ghost" data-acao="visto">+ Já vi</button>`;
+      botoes = `<button class="fl-mini fl-mini-primary" data-acao="quero">+ Quero ver</button>
+                <button class="fl-mini" data-acao="visto">+ Já vi</button>`;
     } else {
       const outro = estado === 'quero' ? 'visto' : 'quero';
-      const rotulo = outro === 'visto' ? 'Marcar como visto' : 'Voltar a "Quero ver"';
-      botoes = `<button class="fl-btn fl-btn-primary" data-acao="${outro}">${rotulo}</button>
-                <button class="fl-btn fl-btn-danger" data-acao="remover">Remover da lista</button>`;
+      botoes = `<button class="fl-mini fl-mini-primary" data-acao="${outro}">${outro === 'visto' ? 'Marcar como visto' : 'Voltar a Quero ver'}</button>
+                <button class="fl-mini fl-mini-danger" data-acao="remover">Remover</button>`;
     }
 
     $('fl-det-body').innerHTML = `
@@ -263,13 +271,13 @@ const Filmes = (() => {
         ${d.poster ? `<img class="fl-det-poster" src="${esc(d.poster)}" alt="">` : '<div class="fl-det-poster"></div>'}
         <div class="fl-det-info">
           <div class="fl-det-title">${esc(d.titulo)}</div>
-          ${d.original && d.original !== d.titulo ? `<div class="fl-item-orig" style="margin-top:4px">${esc(d.original)}</div>` : ''}
           <div class="fl-det-meta">${esc(meta)}</div>
+          <div class="fl-det-meta">${esc(generos)}</div>
+          <div class="fl-mini-row">${botoes}</div>
         </div>
       </div>
       <div class="fl-sin">${d.sinopse ? esc(d.sinopse) : 'Sem sinopse disponível.'}</div>
-      ${atores ? `<div class="fl-cast-title">Elenco</div><div class="fl-cast">${atores}</div>` : ''}
-      <div class="fl-btns">${botoes}</div>`;
+      ${atores ? `<div class="fl-cast">${atores}</div>` : ''}`;
 
     $('fl-det-body').querySelectorAll('[data-acao]').forEach(b => {
       b.addEventListener('click', () => acao(d, b.dataset.acao));
