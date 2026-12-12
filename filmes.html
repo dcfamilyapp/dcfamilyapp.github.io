@@ -76,7 +76,7 @@ input{font-family:inherit}
 .fl-cast{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-top:16px}
 .fl-cast .fl-actor-foto,.fl-cast .fl-actor-foto-ph{width:60px;height:60px}
 .fl-cast .fl-actor-nome{font-size:11px;margin-top:5px;line-height:1.2}
-.fl-search-fake{width:100%;text-align:left;padding:12px 14px;border-radius:12px;background:#181D26;border:1px solid rgba(255,255,255,0.08);color:#8B95A5;font-size:15px;cursor:pointer;margin-bottom:14px}
+.fl-search-fake{width:100%;text-align:left;padding:8px 12px;border-radius:10px;background:transparent;border:1px solid rgba(255,255,255,0.06);color:#6B7385;font-size:13px;cursor:pointer;margin-bottom:12px}
 #fl-sp{position:fixed;inset:0;height:100dvh;background:#0A0D12;z-index:30;flex-direction:column;max-width:560px;margin:0 auto}
 .fl-sp-top{display:flex;gap:10px;align-items:center;padding:max(56px,calc(env(safe-area-inset-top) + 16px)) 20px 12px;border-bottom:1px solid rgba(255,255,255,0.06)}
 .fl-sp-input{position:relative;flex:1;min-width:0}
@@ -102,11 +102,11 @@ input{font-family:inherit}
     </div>
   </div>
   <div id="fl-body">
+    <button class="fl-search-fake" id="fl-open-search" type="button">🔍&nbsp; Pesquisar filme…</button>
     <div class="fl-tabs">
       <button class="fl-tab" data-tab="quero">Quero ver</button>
       <button class="fl-tab" data-tab="visto">Já vi</button>
     </div>
-    <button class="fl-search-fake" id="fl-open-search" type="button">🔍&nbsp; Pesquisar filme…</button>
     <div id="fl-list"></div>
   </div>
 </div>
