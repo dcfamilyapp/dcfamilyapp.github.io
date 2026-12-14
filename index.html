@@ -226,6 +226,7 @@ body.drawer-open #drawer{ transform:translateX(0); }
 .tiles .tile{flex-direction:column;justify-content:center;align-items:center;text-align:center;aspect-ratio:1/1;gap:10px;padding:10px 6px}
 .tiles .tile::after{display:none}
 .tiles .tile .tile-icon{width:46px;height:46px;border-radius:13px}
+.tiles .tile .tile-icon{background:linear-gradient(145deg,rgba(255,255,255,0.08),rgba(255,255,255,0.02));border:1px solid rgba(255,255,255,0.14);color:#8B95A5;box-shadow:inset 0 0 14px -8px rgba(255,255,255,0.2)}
 .tiles .tile .tile-icon svg{width:22px;height:22px}
 .tiles .tile .tile-text{flex:none}
 .tiles .tile .tile-title{font-size:10.5px;letter-spacing:.1em}
@@ -312,15 +313,8 @@ body.drawer-open #drawer{ transform:translateX(0); }
   </div>
 
   <nav class="drawer-nav">
-    <button class="drawer-item" id="nav-filmes" type="button">
-      <div class="drawer-item-icon" style="background:rgba(91,141,239,0.15);color:#5B8DEF">
-        <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="3" width="20" height="18" rx="2"/><path d="M7 3v18"/><path d="M17 3v18"/><path d="M2 8h5"/><path d="M2 13h5"/><path d="M2 18h5"/><path d="M17 8h5"/><path d="M17 13h5"/><path d="M17 18h5"/></svg>
-      </div>
-      Filmes
-    </button>
-
     <button class="drawer-item" id="nav-resumo-semanal" type="button">
-      <div class="drawer-item-icon" style="background:rgba(210,161,58,0.15);color:#D2A13A">
+      <div class="drawer-item-icon" style="background:rgba(255,255,255,0.06);color:#8B95A5">
         <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M8 2v4M16 2v4M3 10h18M5 4h14a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2z"/></svg>
       </div>
       Resumo semanal
@@ -329,7 +323,7 @@ body.drawer-open #drawer{ transform:translateX(0); }
     <div class="drawer-divider"></div>
 
     <button class="drawer-item" id="nav-settings-toggle" type="button">
-      <div class="drawer-item-icon" style="background:rgba(139,149,165,0.12);color:var(--muted)">
+      <div class="drawer-item-icon" style="background:rgba(255,255,255,0.06);color:#8B95A5">
         <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
       </div>
       Definições
@@ -338,14 +332,14 @@ body.drawer-open #drawer{ transform:translateX(0); }
 
     <div id="drawer-settings-sub" style="display:none">
       <button class="drawer-item" id="nav-alertas" type="button" style="padding-left:52px">
-        <div class="drawer-item-icon" style="background:rgba(251,191,36,0.15);color:#FBB724">
+        <div class="drawer-item-icon" style="background:rgba(255,255,255,0.06);color:#8B95A5">
           <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg>
         </div>
         Alertas de preço
       </button>
 
       <button id="drawer-push-row" class="drawer-item" type="button" style="display:none;padding-left:52px">
-        <div class="drawer-item-icon" style="background:rgba(251,191,36,0.15);color:#FBB724">
+        <div class="drawer-item-icon" style="background:rgba(255,255,255,0.06);color:#8B95A5">
           <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg>
         </div>
         Notificações
@@ -353,7 +347,7 @@ body.drawer-open #drawer{ transform:translateX(0); }
       </button>
 
       <div id="drawer-push-on" class="drawer-item" style="display:none;cursor:default;pointer-events:none;padding-left:52px">
-        <div class="drawer-item-icon" style="background:rgba(251,191,36,0.15);color:#FBB724">
+        <div class="drawer-item-icon" style="background:rgba(255,255,255,0.06);color:#8B95A5">
           <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg>
         </div>
         Notificações
@@ -362,7 +356,7 @@ body.drawer-open #drawer{ transform:translateX(0); }
 
       <!-- ── Debug no drawer ── -->
       <button class="drawer-item" id="nav-debug" type="button" style="padding-left:52px">
-        <div class="drawer-item-icon" style="background:rgba(139,149,165,0.12);color:var(--muted)">
+        <div class="drawer-item-icon" style="background:rgba(255,255,255,0.06);color:#8B95A5">
           <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>
         </div>
         Debug
@@ -373,7 +367,7 @@ body.drawer-open #drawer{ transform:translateX(0); }
     <div class="drawer-divider"></div>
 
     <button class="drawer-item" id="nav-logout" type="button" style="color:#FF6B5E">
-      <div class="drawer-item-icon" style="background:rgba(255,107,94,0.15);color:#FF6B5E">
+      <div class="drawer-item-icon" style="background:rgba(255,255,255,0.06);color:#8B95A5">
         <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><path d="M16 17l5-5-5-5"/><path d="M21 12H9"/></svg>
       </div>
       Sair
@@ -824,13 +818,6 @@ body.drawer-open #drawer{ transform:translateX(0); }
 
     document.getElementById('drawer-overlay').addEventListener('click', closeDrawer);
     document.getElementById('drawer-close-btn').addEventListener('click', closeDrawer);
-
-    document.getElementById('nav-filmes').addEventListener('click', () => {
-      closeDrawer();
-      setTimeout(()=>{
-        location.href = 'filmes.html';
-      }, 260);
-    });
 
     document.getElementById('nav-resumo-semanal').addEventListener('click', () => {
       closeDrawer();
