@@ -178,7 +178,7 @@ body.drawer-open #drawer{ transform:translateX(0); }
 .drawer-divider{ height:1px;background:var(--border);margin:8px 16px; }
 
 /* ── Main tiles ── */
-.tiles{width:100%;max-width:420px;display:flex;flex-direction:column;gap:12px}
+.tiles{width:100%;max-width:420px;display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
 .tile{
   position:relative;overflow:hidden;isolation:isolate;
   display:flex;align-items:center;gap:14px;
@@ -221,6 +221,20 @@ body.drawer-open #drawer{ transform:translateX(0); }
   font-family:'DM Mono',monospace;text-shadow:0 0 10px var(--accent);
 }
 .tile.disabled{opacity:.45;cursor:default;pointer-events:none}
+
+/* ── Widgets quadrados (grelha de 3) ── */
+.tiles .tile{flex-direction:column;justify-content:center;align-items:center;text-align:center;aspect-ratio:1/1;gap:10px;padding:10px 6px}
+.tiles .tile::after{display:none}
+.tiles .tile .tile-icon{width:46px;height:46px;border-radius:13px}
+.tiles .tile .tile-icon svg{width:22px;height:22px}
+.tiles .tile .tile-text{flex:none}
+.tiles .tile .tile-title{font-size:10.5px;letter-spacing:.1em}
+.tiles .tile .tile-sub,.tiles .tile .tile-arrow{display:none}
+
+/* ── Ícone de Tickets (canto superior direito) ── */
+.home-ticket{position:fixed;top:calc(env(safe-area-inset-top) + 14px);right:16px;width:36px;height:36px;border-radius:11px;background:rgba(255,255,255,0.05);border:1px solid rgba(255,255,255,0.1);color:#F2F4F7;display:flex;align-items:center;justify-content:center;text-decoration:none;z-index:20}
+.home-ticket svg{width:18px;height:18px}
+.home-ticket-badge{position:absolute;top:-5px;right:-5px;min-width:16px;height:16px;padding:0 4px;border-radius:8px;background:#FF6B5E;color:#fff;font-size:10px;font-weight:700;display:none;align-items:center;justify-content:center}
 
 /* ── Threshold buttons (Alertas de preço) ── */
 .thr-btn{
@@ -385,6 +399,11 @@ body.drawer-open #drawer{ transform:translateX(0); }
   </nav>
 </div>
 
+<a class="home-ticket" href="tickets.html" aria-label="Tickets">
+  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7h18v3a2 2 0 0 0 0 4v3H3v-3a2 2 0 0 0 0-4z"/><path d="M14 7v10" stroke-dasharray="2 2"/></svg>
+  <span class="home-ticket-badge" id="home-ticket-badge"></span>
+</a>
+
 <!-- Conteúdo principal -->
 <div class="main-content">
   <img class="logo" src="logo.png" alt="DC Family logo">
@@ -430,6 +449,39 @@ body.drawer-open #drawer{ transform:translateX(0); }
       <div class="tile-text">
         <div class="tile-title">Finanças</div>
         <div class="tile-sub">Receitas, despesas &amp; poupanças</div>
+      </div>
+      <div class="tile-arrow">›</div>
+    </a>
+
+    <a class="tile active" href="./garantias.html" style="--accent:#A78BFA;--accent-soft:rgba(167,139,250,0.16);--accent-line:rgba(167,139,250,0.36)">
+      <div class="tile-icon">
+        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z"/><path d="M9 12l2 2 4-4"/></svg>
+      </div>
+      <div class="tile-text">
+        <div class="tile-title">Garantias</div>
+        <div class="tile-sub">Garantias</div>
+      </div>
+      <div class="tile-arrow">›</div>
+    </a>
+
+    <a class="tile active" href="./filmes.html" style="--accent:#FF6B5E;--accent-soft:rgba(255,107,94,0.16);--accent-line:rgba(255,107,94,0.36)">
+      <div class="tile-icon">
+        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="8" width="18" height="12" rx="2"/><path d="M3 8l2-4h14l2 4"/><path d="M8 4l2 4"/><path d="M13 4l2 4"/></svg>
+      </div>
+      <div class="tile-text">
+        <div class="tile-title">Filmes</div>
+        <div class="tile-sub">Filmes</div>
+      </div>
+      <div class="tile-arrow">›</div>
+    </a>
+
+    <a class="tile active" href="./cartoes.html" style="--accent:#F0A93A;--accent-soft:rgba(240,169,58,0.16);--accent-line:rgba(240,169,58,0.36)">
+      <div class="tile-icon">
+        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="5" width="20" height="14" rx="2"/><path d="M2 10h20"/><path d="M6 15h4"/></svg>
+      </div>
+      <div class="tile-text">
+        <div class="tile-title">Cartões</div>
+        <div class="tile-sub">Cartões</div>
       </div>
       <div class="tile-arrow">›</div>
     </a>
@@ -904,17 +956,17 @@ body.drawer-open #drawer{ transform:translateX(0); }
 
   // Selo de tickets "Novo" no botão da página principal
   async function refreshTicketBadge(){
-    const badge = document.getElementById('dm-t-badge');
+    const badges = ['dm-t-badge', 'home-ticket-badge'].map(id => document.getElementById(id)).filter(Boolean);
     try {
       const pin = Auth.getStoredPin() || '';
       const r = await fetch(Auth.API_URL + '?' + new URLSearchParams({ action:'listTickets', pin }).toString());
       const d = await r.json();
       if (!d.ok) return;
       const n = d.tickets.filter(t => t.status === 'Novo').length;
-      if (badge) {
+      badges.forEach(badge => {
         if (n > 0) { badge.textContent = n > 9 ? '9+' : String(n); badge.style.display = 'flex'; }
         else { badge.style.display = 'none'; }
-      }
+      });
       if ('setAppBadge' in navigator) {
         if (n > 0) navigator.setAppBadge(n).catch(()=>{});
         else if (navigator.clearAppBadge) navigator.clearAppBadge().catch(()=>{});
