@@ -406,7 +406,7 @@ function renderAllocation(d){
   allocData = d;
   const c = d.calc;
   const segments = [
-    { key:'sxr8', label:'SXR8', value: c.xtbVal || 0, color:'#5B8DEF' },
+    ...['DM','LCD','RCD'].filter(o => c.xtbOwners[o]).map(o => ({ key:'sxr8-'+o, label:'SXR8 '+o, value: c.xtbOwners[o].currentValue || 0, color: COLORS[o] || '#5B8DEF' })),
     { key:'btc', label:'Bitcoin', value: c.btcVal || 0, color:'#F0A93A' },
     { key:'fundo', label:'Fundo de emergência', field:'fundoEmergencia', value: Number(d.fundoEmergencia) || 0, color:'#2FBF8F', editable:true },
     { key:'liquidez', label:'Liquidez para investir', field:'liquidez', value: Number(d.liquidez) || 0, color:'#9B7BEA', editable:true }
