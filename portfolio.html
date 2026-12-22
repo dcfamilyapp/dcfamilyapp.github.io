@@ -226,7 +226,14 @@ body{
 
   <div id="dashboard" style="display:none">
 
-    <section id="tab-global" class="tab active">
+    <section id="tab-patrimonio" class="tab active">
+      <div class="card">
+        <div class="card-title">PATRIMÓNIO</div>
+        <div id="alloc-wrap"></div>
+      </div>
+    </section>
+
+    <section id="tab-global" class="tab">
       <div class="hero" id="hero-pnl">
         <div class="hero-label">Lucro / perda total</div>
         <div class="hero-value" id="kpi-pnl">—</div>
@@ -236,12 +243,9 @@ body{
         <div class="stat-chip"><div class="stat-chip-label">Investido</div><div class="stat-chip-value" id="kpi-inv">—</div></div>
         <div class="stat-chip"><div class="stat-chip-label">Valor atual</div><div class="stat-chip-value" id="kpi-val">—</div></div>
       </div>
-    </section>
-
-    <section id="tab-patrimonio" class="tab">
       <div class="card">
-        <div class="card-title">PATRIMÓNIO</div>
-        <div id="alloc-wrap"></div>
+        <div class="card-title">ALOCAÇÃO POR POSIÇÃO</div>
+        <div id="global-alloc-wrap"></div>
       </div>
     </section>
 
@@ -310,8 +314,8 @@ body{
 </div>
 
 <nav class="bottomnav">
-  <button class="navbtn active" data-tab="global" onclick="setTab('global',this)"><span class="nav-icon">🌍</span><span class="nav-label">Global</span></button>
-  <button class="navbtn" data-tab="patrimonio" onclick="setTab('patrimonio',this)"><span class="nav-icon">💰</span><span class="nav-label">Património</span></button>
+  <button class="navbtn active" data-tab="patrimonio" onclick="setTab('patrimonio',this)"><span class="nav-icon">💰</span><span class="nav-label">Património</span></button>
+  <button class="navbtn" data-tab="global" onclick="setTab('global',this)"><span class="nav-icon">🌍</span><span class="nav-label">Global</span></button>
   <button class="navbtn" data-tab="sxr8" onclick="setTab('sxr8',this)"><span class="nav-icon">📈</span><span class="nav-label">S&amp;P 500</span></button>
   <button class="navbtn" data-tab="stocks" onclick="setTab('stocks',this)"><span class="nav-icon">🏢</span><span class="nav-label">Stocks</span></button>
   <button class="navbtn" data-tab="btc" onclick="setTab('btc',this)"><span class="nav-icon">₿</span><span class="nav-label">Bitcoin</span></button>
@@ -400,6 +404,7 @@ function renderAll(d){
   $('kpi-pnl-ctx').textContent=eur(c.totVal)+' atual';
 
   renderAllocation(d);
+  renderGlobalAllocation(c,d.stocks);
   renderSXR8(d);
   renderBTC(d);
   renderStocks(d);
@@ -410,6 +415,7 @@ function renderAll(d){
 // Fundo e liquidez são valores manuais: edita-se a partir da própria linha.
 let allocData = null;
 const ALLOC_COLORS = { DM:'#3B82F6', LCD:'#06B6D4', RCD:'#8B5CF6' };
+const PAT_STOCK_COLORS = ['#14B8A6','#E879F9','#FACC15','#94A3B8','#A16207','#F43F5E'];
 function allocGroupHTML(title, list, subtotal, grandTotal){
   const gt = subtotal || 1;
   const bar = list.filter(seg => seg.value > 0).map(seg =>
@@ -432,10 +438,11 @@ function allocGroupHTML(title, list, subtotal, grandTotal){
 }
 function renderAllocation(d){
   allocData = d;
-  const c = d.calc;
+  const c = d.calc, stocks = d.stocks;
   const invest = [
     ...['DM','LCD','RCD'].filter(o => c.xtbOwners[o]).map(o => ({ key:'sxr8-'+o, label:'SXR8 '+o, value: c.xtbOwners[o].currentValue || 0, color: ALLOC_COLORS[o] })),
-    { key:'btc', label:'Bitcoin', value: c.btcVal || 0, color:'#F59E0B' }
+    { key:'btc', label:'Bitcoin', value: c.btcVal || 0, color:'#F59E0B' },
+    ...((stocks && stocks.holdings) || []).map((h, i) => ({ key:'stk-'+i, label: esc(h.name || h.ticker), value: h.currentValue || 0, color: PAT_STOCK_COLORS[i % PAT_STOCK_COLORS.length] }))
   ];
   const reserves = [
     { key:'fundo', label:'Fundo de emergência', field:'fundoEmergencia', value: Number(d.fundoEmergencia) || 0, color:'#84CC16', editable:true },
@@ -448,6 +455,24 @@ function renderAllocation(d){
     allocGroupHTML('Investido', invest, invTot, total) +
     `<div style="height:14px"></div>` +
     allocGroupHTML('Reservas', reserves, resTot, total);
+}
+
+function renderGlobalAllocation(c,stocks){
+  const segments=[];
+  ['DM','LCD','RCD'].forEach(o=>{ if(c.xtbOwners[o]) segments.push({label:'S&P 500 '+o, value:c.xtbOwners[o].currentValue, color:COLORS[o]}); });
+  segments.push({label:'Bitcoin', value:c.btcVal, color:'#F0A93A'});
+  ((stocks&&stocks.holdings)||[]).forEach((h,i)=>segments.push({label:esc(h.name||h.ticker), value:h.currentValue, color:stockColor(i)}));
+  const total=segments.reduce((s,x)=>s+x.value,0)||1;
+  const ordered=[...segments].sort((a,b)=>b.value-a.value);
+  const bar=ordered.map(seg=>`<div class="alloc-seg" style="width:${(seg.value/total*100).toFixed(2)}%;background:${seg.color}"></div>`).join('');
+  const legend=ordered.map(seg=>`
+    <div class="alloc-row">
+      <span class="alloc-dot" style="background:${seg.color}"></span>
+      <span class="alloc-name">${seg.label}</span>
+      <span class="alloc-value">${eur(seg.value)}</span>
+      <span class="alloc-pct">${(seg.value/total*100).toFixed(1)}%</span>
+    </div>`).join('');
+  $('global-alloc-wrap').innerHTML = `<div class="alloc-bar">${bar}</div><div class="alloc-legend">${legend}</div>`;
 }
 
 async function editPatrimonio(key){
