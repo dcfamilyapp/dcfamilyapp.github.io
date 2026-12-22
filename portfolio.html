@@ -450,8 +450,14 @@ function renderAllocation(d){
   ];
   const sum = arr => arr.reduce((t, x) => t + x.value, 0);
   const invTot = sum(invest), resTot = sum(reserves), total = invTot + resTot;
+  const invPct = total ? (invTot / total * 100) : 0;
+  const resPct = total ? (resTot / total * 100) : 0;
   $('alloc-wrap').innerHTML =
-    `<div class="alloc-total">Total ${eur(total)}</div>` +
+    `<div class="hero">
+      <div class="hero-label">Património total</div>
+      <div class="hero-value">${eur(total)}</div>
+      <div class="hero-sub"><span>${invPct.toFixed(1)}% investido</span><span>·</span><span>${resPct.toFixed(1)}% reservas</span></div>
+    </div>` +
     allocGroupHTML('Investido', invest, invTot, total) +
     `<div style="height:14px"></div>` +
     allocGroupHTML('Reservas', reserves, resTot, total);
