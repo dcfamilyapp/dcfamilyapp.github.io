@@ -437,9 +437,9 @@ function renderAllocation(d){
   ];
   const rv = d.reservas || {};
   const reserves = [
-    { key:'fundo-diogo', label:'🚒 Diogo', value: Number(rv.fundoDiogo) || 0, juros: Number(rv.jurosFundoDiogo) || 0, color:'#84CC16' },
-    { key:'fundo-marla', label:'🚒 Marla', value: Number(rv.fundoMarla) || 0, juros: Number(rv.jurosFundoMarla) || 0, color:'#15803D' },
-    { key:'liquidez', label:'Liquidez conjunta', value: Number(rv.liquidez) || 0, juros: Number(rv.jurosLiquidez) || 0, color:'#EC4899' }
+    { key:'fundo-diogo', label:'🚒 Diogo', value: Number(rv.fundoDiogo) || 0, juros: Number(rv.jurosFundoDiogo) || 0, taxa: Number(rv.taxaFundoDiogo) || 0, color:'#84CC16' },
+    { key:'fundo-marla', label:'🚒 Marla', value: Number(rv.fundoMarla) || 0, juros: Number(rv.jurosFundoMarla) || 0, taxa: Number(rv.taxaFundoMarla) || 0, color:'#15803D' },
+    { key:'liquidez', label:'Liquidez conjunta', value: Number(rv.liquidez) || 0, juros: Number(rv.jurosLiquidez) || 0, taxa: Number(rv.taxaLiquidez) || 0, color:'#EC4899' }
   ];
   const sum = arr => arr.reduce((t, x) => t + x.value, 0);
   const invTot = sum(invest), resTot = sum(reserves), total = invTot + resTot;
@@ -459,7 +459,7 @@ function renderAllocation(d){
   const legend = all.slice().sort((x, y) => y.value - x.value).map(seg => `
     <div class="alloc-row">
       <span class="alloc-dot" style="background:${seg.color}"></span>
-      <span class="alloc-name">${seg.label}${seg.juros !== undefined ? ` <span style="font-size:11px;color:var(--muted2)">· juros ${eur(seg.juros)}</span>` : ''}</span>
+      <span class="alloc-name">${seg.label}${seg.juros !== undefined ? ` <span style="font-size:11px;color:var(--muted2)">· juros ${eur(seg.juros)}${seg.taxa ? ' · taxa ' + seg.taxa.toFixed(2).replace('.', ',') + '%' : ''}</span>` : ''}</span>
       <span class="alloc-value">${eur(seg.value)}</span>
       <span class="alloc-pct">${(seg.value/base*100).toFixed(1)}%</span>
 
