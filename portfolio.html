@@ -120,6 +120,7 @@ body{
 .alloc-total{font-family:'DM Mono',monospace;font-size:13px;color:var(--muted);margin-bottom:10px}
 .alloc-group-head{display:flex;justify-content:space-between;align-items:baseline;font-size:11px;text-transform:uppercase;letter-spacing:.05em;color:var(--muted);margin-bottom:8px}
 .alloc-group-value{font-family:'DM Mono',monospace;color:var(--text);text-transform:none;letter-spacing:0}
+.stat-chip-pct{font-family:'DM Mono',monospace;font-size:11px;color:var(--muted2);margin-top:4px}
 .alloc-pct{font-family:'DM Mono',monospace;color:var(--muted);flex-shrink:0;width:48px;text-align:right}
 
 /* ── Info chips ── */
@@ -227,8 +228,16 @@ body{
   <div id="dashboard" style="display:none">
 
     <section id="tab-patrimonio" class="tab active">
+      <div class="hero">
+        <div class="hero-label">Património total</div>
+        <div class="hero-value" id="pat-total">—</div>
+      </div>
+      <div class="stat-row">
+        <div class="stat-chip"><div class="stat-chip-label">Investido</div><div class="stat-chip-value" id="pat-inv">—</div><div class="stat-chip-pct" id="pat-inv-pct"></div></div>
+        <div class="stat-chip"><div class="stat-chip-label">Reservas</div><div class="stat-chip-value" id="pat-res">—</div><div class="stat-chip-pct" id="pat-res-pct"></div></div>
+      </div>
       <div class="card">
-        <div class="card-title">PATRIMÓNIO</div>
+        <div class="card-title">ALOCAÇÃO POR POSIÇÃO</div>
         <div id="alloc-wrap"></div>
       </div>
     </section>
@@ -410,32 +419,11 @@ function renderAll(d){
   renderStocks(d);
 }
 
-// Património em dois grupos: Investido (SXR8 por owner + Bitcoin) e Reservas
-// (fundo de emergência + liquidez). Cada grupo tem a sua barra e subtotal.
-// Fundo e liquidez são valores manuais: edita-se a partir da própria linha.
+// Património: investido (SXR8 por owner, Bitcoin, ações) + reservas (fundo, liquidez).
+// Fundo e liquidez são valores manuais: edita-se a partir da linha do gráfico.
 let allocData = null;
 const ALLOC_COLORS = { DM:'#3B82F6', LCD:'#06B6D4', RCD:'#8B5CF6' };
 const PAT_STOCK_COLORS = ['#14B8A6','#E879F9','#FACC15','#94A3B8','#A16207','#F43F5E'];
-function allocGroupHTML(title, list, subtotal, grandTotal){
-  const gt = subtotal || 1;
-  const bar = list.filter(seg => seg.value > 0).map(seg =>
-    `<div class="alloc-seg" style="width:${(seg.value/gt*100).toFixed(2)}%;background:${seg.color}"></div>`
-  ).join('');
-  const rows = list.slice().sort((x, y) => y.value - x.value).map(seg => `
-    <div class="alloc-row">
-      <span class="alloc-dot" style="background:${seg.color}"></span>
-      <span class="alloc-name">${seg.label}</span>
-      <span class="alloc-value">${eur(seg.value)}</span>
-      <span class="alloc-pct">${(seg.value/(grandTotal||1)*100).toFixed(1)}%</span>
-      ${seg.editable
-        ? `<button class="alloc-edit" onclick="editPatrimonio('${seg.key}')" title="Editar">✎</button>`
-        : `<span class="alloc-edit-spacer"></span>`}
-    </div>`).join('');
-  return `
-    <div class="alloc-group-head"><span>${title}</span><span class="alloc-group-value">${eur(subtotal)} · ${(subtotal/(grandTotal||1)*100).toFixed(1)}%</span></div>
-    <div class="alloc-bar">${bar}</div>
-    <div class="alloc-legend">${rows}</div>`;
-}
 function renderAllocation(d){
   allocData = d;
   const c = d.calc, stocks = d.stocks;
@@ -450,17 +438,30 @@ function renderAllocation(d){
   ];
   const sum = arr => arr.reduce((t, x) => t + x.value, 0);
   const invTot = sum(invest), resTot = sum(reserves), total = invTot + resTot;
-  const invPct = total ? (invTot / total * 100) : 0;
-  const resPct = total ? (resTot / total * 100) : 0;
-  $('alloc-wrap').innerHTML =
-    `<div class="hero">
-      <div class="hero-label">Património total</div>
-      <div class="hero-value">${eur(total)}</div>
-      <div class="hero-sub"><span>${invPct.toFixed(1)}% investido</span><span>·</span><span>${resPct.toFixed(1)}% reservas</span></div>
-    </div>` +
-    allocGroupHTML('Investido', invest, invTot, total) +
-    `<div style="height:14px"></div>` +
-    allocGroupHTML('Reservas', reserves, resTot, total);
+  const pctOf = v => (total ? (v / total * 100) : 0).toFixed(1) + '%';
+
+  $('pat-total').textContent = eur(total);
+  $('pat-inv').textContent = eur(invTot);
+  $('pat-inv-pct').textContent = pctOf(invTot);
+  $('pat-res').textContent = eur(resTot);
+  $('pat-res-pct').textContent = pctOf(resTot);
+
+  const all = [...invest, ...reserves];
+  const base = total || 1;
+  const bar = all.filter(seg => seg.value > 0).map(seg =>
+    `<div class="alloc-seg" style="width:${(seg.value/base*100).toFixed(2)}%;background:${seg.color}"></div>`
+  ).join('');
+  const legend = all.slice().sort((x, y) => y.value - x.value).map(seg => `
+    <div class="alloc-row">
+      <span class="alloc-dot" style="background:${seg.color}"></span>
+      <span class="alloc-name">${seg.label}</span>
+      <span class="alloc-value">${eur(seg.value)}</span>
+      <span class="alloc-pct">${(seg.value/base*100).toFixed(1)}%</span>
+      ${seg.editable
+        ? `<button class="alloc-edit" onclick="editPatrimonio('${seg.key}')" title="Editar">✎</button>`
+        : `<span class="alloc-edit-spacer"></span>`}
+    </div>`).join('');
+  $('alloc-wrap').innerHTML = `<div class="alloc-bar">${bar}</div><div class="alloc-legend">${legend}</div>`;
 }
 
 function renderGlobalAllocation(c,stocks){
