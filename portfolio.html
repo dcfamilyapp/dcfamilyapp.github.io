@@ -437,8 +437,8 @@ function renderAllocation(d){
   ];
   const rv = d.reservas || {};
   const reserves = [
-    { key:'fundo-diogo', label:'🐞 Diogo', value: Number(rv.fundoDiogo) || 0, juros: Number(rv.jurosFundoDiogo) || 0, color:'#84CC16' },
-    { key:'fundo-marla', label:'🐞 Marla', value: Number(rv.fundoMarla) || 0, juros: Number(rv.jurosFundoMarla) || 0, color:'#15803D' },
+    { key:'fundo-diogo', label:'🚒 Diogo', value: Number(rv.fundoDiogo) || 0, juros: Number(rv.jurosFundoDiogo) || 0, color:'#84CC16' },
+    { key:'fundo-marla', label:'🚒 Marla', value: Number(rv.fundoMarla) || 0, juros: Number(rv.jurosFundoMarla) || 0, color:'#15803D' },
     { key:'liquidez', label:'Liquidez conjunta', value: Number(rv.liquidez) || 0, juros: Number(rv.jurosLiquidez) || 0, color:'#EC4899' }
   ];
   const sum = arr => arr.reduce((t, x) => t + x.value, 0);
