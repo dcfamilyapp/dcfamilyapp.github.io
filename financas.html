@@ -176,24 +176,28 @@ function showGrid(){
   renderGrid();
 }
 
-async function showDashboard(){
+let dashAno = null;
+let kpisAno = null;
+async function showDashboard(ano){
   currentView = 'dashboard';
+  dashAno = ano || anoAtual();
   $('fab-add-month').style.display = 'none';
   $('app').innerHTML = `
     <button class="back-btn" onclick="showGrid()">
       <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M15 18l-6-6 6-6"/></svg>
       Todos os meses
     </button>
-    <div style="font-size:18px;font-weight:700;margin-bottom:16px">Dashboard Anual</div>
+    <div style="font-size:18px;font-weight:700;margin-bottom:16px">Dashboard Anual ${dashAno}</div>
     <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:14px">
       ${Array(4).fill('<div class="skel" style="height:62px"></div>').join('')}
     </div>`;
 
-  if (!globalKPIs) {
+  if (!globalKPIs || kpisAno !== dashAno) {
+    globalKPIs = null;
     try {
-      const r = await fetch(API()+'&action=despesasData');
+      const r = await fetch(API()+'&action=despesasData&ano='+dashAno);
       const g = await r.json();
-      if (!g.error) globalKPIs = g;
+      if (!g.error) { globalKPIs = g; kpisAno = dashAno; }
     } catch(e) {}
   }
 
@@ -211,7 +215,7 @@ async function showDashboard(){
       <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M15 18l-6-6 6-6"/></svg>
       Todos os meses
     </button>
-    <div style="font-size:18px;font-weight:700;margin-bottom:16px">Dashboard Anual</div>
+    <div style="font-size:18px;font-weight:700;margin-bottom:16px">Dashboard Anual ${dashAno}</div>
     <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:14px">
       <div class="kpi" style="--kpi-color:var(--mint)">
         <div class="kpi-label">Total Receitas</div>
@@ -288,19 +292,54 @@ function renderGlobalKPIs(){
     </div>`;
 }
 
-function renderGrid(){
-  $('fab-add-month').style.display = 'flex';
-  $('app').innerHTML = `
-    <button onclick="showDashboard()" style="width:100%;padding:14px;border:none;border-radius:14px;background:var(--surface);border:1px solid var(--border);color:var(--muted);font-size:14px;font-weight:600;cursor:pointer;font-family:inherit;margin-bottom:14px;display:flex;align-items:center;justify-content:center;gap:8px">
-      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/></svg>
-      Dashboard Anual
-    </button>
-    <div class="mes-grid">
-      ${meses.map(m=>`
+// Ano atual = ano do mês marcado como atual. Os meses de anos anteriores ficam
+// num balão "Histórico" por ano, para a grelha principal só mostrar o ano em curso.
+function anoDe(m){ return Number(String(m.label).match(/\d{4}/)[0]); }
+function anoAtual(){
+  const cur = meses.find(m => m.current);
+  return cur ? anoDe(cur) : new Date().getFullYear();
+}
+function anosAnteriores(){
+  const a = anoAtual();
+  return [...new Set(meses.map(anoDe).filter(y => y < a))].sort((x, y) => y - x);
+}
+function mesCardHTML(m){
+  return `
         <div class="mes-card${m.current?' current':''}" onclick="openMes('${m.id}','${m.label}',${!!m.current})">
           <div class="mes-label">${m.label}</div>
           <div class="mes-sub">${m.current?'Mês atual':'Ver detalhes'}</div>
+        </div>`;
+}
+function renderGrid(){
+  $('fab-add-month').style.display = 'flex';
+  const a = anoAtual();
+  const doAno = meses.filter(m => anoDe(m) === a);
+  $('app').innerHTML = `
+    <button onclick="showDashboard(${a})" style="width:100%;padding:14px;border:none;border-radius:14px;background:var(--surface);border:1px solid var(--border);color:var(--muted);font-size:14px;font-weight:600;cursor:pointer;font-family:inherit;margin-bottom:14px;display:flex;align-items:center;justify-content:center;gap:8px">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/></svg>
+      Dashboard Anual ${a}
+    </button>
+    <div class="mes-grid">
+      ${doAno.map(mesCardHTML).join('')}
+      ${anosAnteriores().map(y => `
+        <div class="mes-card" onclick="showAno(${y})">
+          <div class="mes-label">Histórico ${y}</div>
+          <div class="mes-sub">${meses.filter(m => anoDe(m) === y).length} meses · ver</div>
         </div>`).join('')}
+    </div>`;
+}
+function showAno(y){
+  currentView = 'ano';
+  $('fab-add-month').style.display = 'none';
+  $('app').innerHTML = `
+    <button class="back-btn" onclick="showGrid()">‹ Todos os meses</button>
+    <div style="font-size:18px;font-weight:700;margin-bottom:16px">Histórico ${y}</div>
+    <button onclick="showDashboard(${y})" style="width:100%;padding:14px;border:none;border-radius:14px;background:var(--surface);border:1px solid var(--border);color:var(--muted);font-size:14px;font-weight:600;cursor:pointer;font-family:inherit;margin-bottom:14px;display:flex;align-items:center;justify-content:center;gap:8px">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/></svg>
+      Dashboard Anual ${y}
+    </button>
+    <div class="mes-grid">
+      ${meses.filter(m => anoDe(m) === y).map(mesCardHTML).join('')}
     </div>`;
 }
 
