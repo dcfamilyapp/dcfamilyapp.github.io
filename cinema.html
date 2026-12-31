@@ -47,8 +47,10 @@ input{font-family:inherit}
 .fl-det-info{flex:1;min-width:0;display:flex;flex-direction:column}
 .fl-det-title{font-size:20px;font-weight:700;line-height:1.2}
 .fl-det-meta{font-size:12.5px;color:#8B95A5;margin-top:6px;line-height:1.5}
+.fl-det-prox{font-size:12.5px;color:#5B8DEF;margin-top:6px;font-weight:600}
 .fl-mini-row{margin-top:auto;display:flex;gap:6px;flex-wrap:wrap}
 .fl-mini{padding:6px 10px;border-radius:9px;border:1px solid rgba(255,255,255,.12);background:#1C2230;color:#F2F4F7;font-size:12px;font-weight:600;cursor:pointer}
+.fl-mini:disabled{opacity:.5;cursor:default}
 .fl-mini-primary{background:#5B8DEF;border-color:#5B8DEF;color:#fff}
 .fl-mini-danger{background:transparent;color:#FF6B5E;border-color:rgba(255,107,94,.4)}
 .fl-sin{display:-webkit-box;-webkit-line-clamp:9;-webkit-box-orient:vertical;overflow:hidden;font-size:13.5px;line-height:1.5;color:#C9CED8;margin-top:16px}
@@ -59,23 +61,22 @@ input{font-family:inherit}
 .fl-actor-foto-ph{width:60px;height:60px;border-radius:50%;background:#212938;margin:0 auto}
 .fl-actor-nome{font-size:11px;font-weight:600;margin-top:5px;line-height:1.2}
 .fl-seas{width:100%;display:flex;align-items:center;gap:12px;padding:10px 12px;border-radius:12px;background:#151A23;border:1px solid rgba(255,255,255,.06);margin-bottom:6px;cursor:pointer;text-align:left;color:#F2F4F7}
-.fl-seas.on{border-color:rgba(52,211,153,.45);background:rgba(52,211,153,.08)}
-.fl-seas:disabled{opacity:.55;cursor:default}
-.fl-seas-ck{width:22px;height:22px;border-radius:7px;border:1px solid rgba(255,255,255,.2);display:flex;align-items:center;justify-content:center;font-size:13px;color:#34D399;flex-shrink:0}
-.fl-seas.on .fl-seas-ck{border-color:#34D399;background:rgba(52,211,153,.15)}
-.fl-seas-info{display:flex;flex-direction:column;min-width:0}
+.fl-seas.on{border-color:rgba(91,141,239,.45)}
+.fl-seas-info{display:flex;flex-direction:column;min-width:0;flex:1}
 .fl-seas-nome{font-size:13.5px;font-weight:600}
 .fl-seas-sub{font-size:11.5px;color:#8B95A5;margin-top:2px}
-.fl-seas-row{display:flex;gap:6px;align-items:stretch;margin-bottom:6px}
-.fl-seas-row .fl-seas{flex:1;margin-bottom:0}
-.fl-seas-exp{width:44px;flex-shrink:0;border-radius:12px;border:1px solid rgba(255,255,255,.06);background:#151A23;color:#8B95A5;font-size:14px;cursor:pointer}
-.fl-seas-exp.on{color:#F2F4F7;border-color:rgba(91,141,239,.45)}
+.fl-seas-arw{color:#8B95A5;font-size:13px;flex-shrink:0}
 .fl-eps{margin:0 0 10px 14px;padding:4px 0 4px 12px;border-left:2px solid rgba(255,255,255,.08)}
-.fl-ep{display:flex;gap:10px;align-items:center;padding:7px 0}
-.fl-ep-n{font-family:'DM Mono',monospace;font-size:11px;color:#8B95A5;width:30px;flex-shrink:0}
+.fl-eps-acoes{display:flex;justify-content:flex-end;padding:2px 0 4px}
+.fl-ep{width:100%;display:flex;gap:10px;align-items:center;padding:8px 0;background:none;border:none;color:#F2F4F7;text-align:left;cursor:pointer}
+.fl-ep:disabled{cursor:default;opacity:.6}
+.fl-ep-ck{width:20px;height:20px;border-radius:6px;border:1px solid rgba(255,255,255,.2);display:flex;align-items:center;justify-content:center;font-size:12px;color:#34D399;flex-shrink:0}
+.fl-ep.on .fl-ep-ck{border-color:#34D399;background:rgba(52,211,153,.15)}
+.fl-ep-n{font-family:'DM Mono',monospace;font-size:11px;color:#8B95A5;width:24px;flex-shrink:0}
 .fl-ep-info{min-width:0;flex:1}
-.fl-ep-nome{font-size:12.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.fl-ep-sub{font-size:11px;color:#8B95A5;margin-top:2px}
+.fl-ep-nome{display:block;font-size:12.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.fl-ep.on .fl-ep-nome{color:#8B95A5;text-decoration:line-through}
+.fl-ep-sub{display:block;font-size:11px;color:#8B95A5;margin-top:2px}
 .fl-search-fake{width:100%;text-align:left;padding:8px 12px;border-radius:10px;background:transparent;border:1px solid rgba(255,255,255,0.06);color:#6B7385;font-size:13px;cursor:pointer;margin-bottom:12px}
 #fl-det{position:fixed;inset:0;height:100dvh;background:#0A0D12;z-index:40;display:flex;flex-direction:column;max-width:560px;margin:0 auto}
 #fl-det-header{display:grid;grid-template-columns:28px 1fr 28px;align-items:center;gap:10px;padding:max(56px,calc(env(safe-area-inset-top) + 16px)) 20px 14px;border-bottom:1px solid rgba(255,255,255,0.06)}
@@ -110,10 +111,7 @@ input{font-family:inherit}
       <button class="fl-seg-b" data-tipo="serie" type="button">Séries</button>
     </div>
     <button class="fl-search-fake" id="fl-open-search" type="button">🔍&nbsp; <span id="fl-open-txt">Pesquisar filme…</span></button>
-    <div class="fl-tabs">
-      <button class="fl-tab" data-tab="quero">Quero ver</button>
-      <button class="fl-tab" data-tab="visto">Já vi</button>
-    </div>
+    <div class="fl-tabs" id="fl-tabs"></div>
     <div id="fl-list"></div>
   </div>
 </div>
@@ -141,19 +139,26 @@ input{font-family:inherit}
 
 <script>
 const Cinema = (() => {
-  let tipo = 'filme';       // 'filme' | 'serie' — o que está a ser visto
-  let tab = 'quero';        // 'quero' | 'visto'
-  let lista = [];           // itens guardados do tipo atual (séries trazem "vistas": temporadas vistas)
+  let tipo = 'filme';       // 'filme' | 'serie'
+  let tab = 'quero';        // filmes: quero | visto · séries: ver | porver
+  let lista = [];           // itens guardados do tipo atual
   let resultados = null;    // resultados da pesquisa (null = sem pesquisa)
   let detalhe = null;       // detalhe aberto
-  let pronta = Promise.resolve(); // promessa da lista do tipo atual
+  let pronta = Promise.resolve();
   let tmrPesquisa = null;
-  let expandidas = new Set(); // temporadas com a lista de episódios aberta
-  const episodiosCache = {};  // 'id_temporada' -> array de episódios, ou {erro}
+  let expandidas = new Set();   // temporadas com a lista de episódios aberta
+  const episodiosCache = {};    // 'id_temporada' -> array de episódios, ou {erro}
 
   const NOME = { filme: { nome: 'filme', plural: 'filmes' }, serie: { nome: 'série', plural: 'séries' } };
+  const TABS = {
+    filme: [['quero', 'Quero ver'], ['visto', 'Já vi']],
+    serie: [['ver', 'A ver'], ['porver', 'Por ver']],
+  };
+  const TAB_INICIAL = { filme: 'quero', serie: 'ver' };
+
   const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
   const $ = id => document.getElementById(id);
+  const fmtData = iso => /^\d{4}-\d{2}-\d{2}$/.test(iso || '') ? iso.split('-').reverse().join('/') : '';
 
   function toast(t){
     const el = $('fl-toast'); el.textContent = t; el.style.display = 'block';
@@ -182,15 +187,31 @@ const Cinema = (() => {
     return url ? `<img class="${cls}" src="${esc(url)}" alt="" loading="lazy">` : `<div class="${clsPh}">🎞️</div>`;
   }
 
+  // Em que separador está cada item. Séries: "A ver" = já há episódios vistos.
+  function bucket(f){
+    if (tipo === 'serie') return f.epis && f.epis.length ? 'ver' : 'porver';
+    return f.estado;
+  }
+
+  function itemNaLista(id){
+    return lista.find(x => x.id === Number(id)) || null;
+  }
+
+  function estadoDe(id){
+    const f = itemNaLista(id);
+    return f ? f.estado : null;
+  }
+
   function renderHeader(){
-    const q = lista.filter(f => f.estado === 'quero').length;
-    const v = lista.filter(f => f.estado === 'visto').length;
-    $('fl-sub').textContent = q + ' para ver · ' + v + ' já vistos';
-    document.querySelectorAll('.fl-tab').forEach(b => {
-      const n = b.dataset.tab === 'quero' ? q : v;
-      b.textContent = (b.dataset.tab === 'quero' ? 'Quero ver' : 'Já vi') + ' (' + n + ')';
-      b.classList.toggle('on', b.dataset.tab === tab);
-    });
+    const cont = {};
+    TABS[tipo].forEach(([k]) => { cont[k] = lista.filter(f => bucket(f) === k).length; });
+    if (tipo === 'serie') {
+      $('fl-sub').textContent = cont.ver + ' a ver · ' + cont.porver + ' por ver';
+    } else {
+      $('fl-sub').textContent = cont.quero + ' para ver · ' + cont.visto + ' já vistos';
+    }
+    $('fl-tabs').innerHTML = TABS[tipo].map(([k, l]) =>
+      `<button class="fl-tab${tab === k ? ' on' : ''}" data-tab="${k}" type="button">${l} (${cont[k]})</button>`).join('');
     document.querySelectorAll('.fl-seg-b').forEach(b => b.classList.toggle('on', b.dataset.tipo === tipo));
     const txt = 'Pesquisar ' + NOME[tipo].nome + '…';
     $('fl-open-txt').textContent = txt;
@@ -198,9 +219,12 @@ const Cinema = (() => {
   }
 
   function badgeEstado(id){
-    const e = estadoDe(id);
-    if (!e) return '';
-    return `<span class="fl-badge">${e === 'visto' ? 'Já visto' : 'Na lista'}</span>`;
+    const f = itemNaLista(id);
+    if (!f) return '';
+    let txt = 'Na lista';
+    if (tipo === 'serie') { if (bucket(f) === 'ver') txt = 'A ver'; }
+    else if (f.estado === 'visto') txt = 'Já visto';
+    return `<span class="fl-badge">${txt}</span>`;
   }
 
   function renderResultados(){
@@ -218,30 +242,35 @@ const Cinema = (() => {
       </div>`).join('');
   }
 
-  // Séries mostram o progresso das temporadas (ex.: "2/5 temporadas")
-  function progressoHTML(f){
-    if (tipo !== 'serie' || f.estado !== 'quero' || !f.vistas || !f.vistas.length) return '';
-    return `<span class="fl-item-prog">${f.vistas.length} temp. vistas</span>`;
-  }
-
   function renderLista(){
-    const itens = lista.filter(f => f.estado === tab);
+    const itens = lista.filter(f => bucket(f) === tab);
     const box = $('fl-list');
     if (!itens.length) {
-      box.innerHTML = '<div class="fl-empty">' + (tab === 'quero'
-        ? 'Ainda não tens ' + NOME[tipo].plural + ' na lista "Quero ver". Pesquisa acima para adicionar.'
-        : 'Ainda não marcaste nenhum ' + NOME[tipo].nome + ' como visto.') + '</div>';
+      let txt;
+      if (tipo === 'serie') {
+        txt = tab === 'ver'
+          ? 'Ainda não começaste nenhuma série. Vê "Por ver" e marca episódios.'
+          : 'Não há séries por começar. Pesquisa acima para adicionar.';
+      } else {
+        txt = tab === 'quero'
+          ? 'Ainda não tens filmes na lista "Quero ver". Pesquisa acima para adicionar.'
+          : 'Ainda não marcaste nenhum filme como visto.';
+      }
+      box.innerHTML = '<div class="fl-empty">' + txt + '</div>';
       return;
     }
-    box.innerHTML = itens.map(f => `
+    box.innerHTML = itens.map(f => {
+      const prog = tipo === 'serie' && tab === 'ver' ? `<span class="fl-item-prog">${f.epis.length} ep. vistos</span>` : '';
+      return `
       <div class="fl-item" data-id="${f.id}">
         ${posterHTML(f.poster, 'fl-poster', 'fl-poster-ph')}
         <div class="fl-item-info">
           <div class="fl-item-title">${esc(f.titulo)}</div>
           ${f.original && f.original !== f.titulo ? `<div class="fl-item-orig">${esc(f.original)}</div>` : ''}
-          <div class="fl-item-meta">${esc(f.ano || '—')} · adicionado por ${esc(f.por)}${progressoHTML(f)}</div>
+          <div class="fl-item-meta">${esc(f.ano || '—')} · adicionado por ${esc(f.por)}${prog}</div>
         </div>
-      </div>`).join('');
+      </div>`;
+    }).join('');
   }
 
   function render(){
@@ -265,7 +294,7 @@ const Cinema = (() => {
 
   function setTipo(t){
     if (t === tipo) return;
-    tipo = t; tab = 'quero'; lista = []; resultados = null;
+    tipo = t; tab = TAB_INICIAL[t]; lista = []; resultados = null;
     $('fl-q').value = ''; $('fl-q-clear').classList.remove('on');
     render();
     pronta = load();
@@ -288,15 +317,6 @@ const Cinema = (() => {
     render();
   }
 
-  function itemNaLista(id){
-    return lista.find(x => x.id === Number(id)) || null;
-  }
-
-  function estadoDe(id){
-    const f = itemNaLista(id);
-    return f ? f.estado : null;
-  }
-
   function abrir(id, t){ location.hash = (t === 'serie' ? 'serie=' : 'filme=') + Number(id); }
 
   async function carregarDetalhe(id, t){
@@ -304,7 +324,7 @@ const Cinema = (() => {
     expandidas = new Set();
     $('fl-det-body').innerHTML = '<div class="fl-empty">A carregar…</div>';
     try {
-      await pronta; // garante que a lista do tipo já está carregada (para os botões e temporadas)
+      await pronta; // a lista do tipo já está carregada (para os botões e episódios)
       const d = await api('filmeDetalhe', { id, tipo: t });
       if (!d.ok) throw new Error(d.error || 'erro');
       detalhe = d;
@@ -314,64 +334,73 @@ const Cinema = (() => {
     }
   }
 
-  // Temporadas de uma série: marcar/desmarcar, e abrir os episódios.
+  // Temporadas e episódios de uma série. Marcar só se a série estiver na lista.
   function temporadasHTML(d){
     const ls = d.temporadasLista || [];
     if (d.tipo !== 'serie' || !ls.length) return '';
     const f = itemNaLista(d.id);
-    const vistas = f ? (f.vistas || []) : [];
+    const vistos = f ? f.epis : [];
+    const totalEps = ls.reduce((s, x) => s + (x.episodios || 0), 0);
     return `
-      <div class="fl-cast-title">Temporadas${f ? ' · ' + vistas.length + '/' + ls.length + ' vistas' : ''}</div>
-      ${f ? '' : '<div class="fl-empty" style="padding:0 0 8px">Adiciona à lista para marcar as temporadas que já viste.</div>'}
+      <div class="fl-cast-title">Episódios · ${vistos.length}/${totalEps} vistos</div>
+      ${f ? '' : '<div class="fl-empty" style="padding:0 0 8px">Adiciona à lista para marcar os episódios que já viste.</div>'}
       ${ls.map(s => {
-        const on = vistas.indexOf(s.numero) !== -1;
         const aberta = expandidas.has(s.numero);
-        return `<div class="fl-seas-row">
-          <button class="fl-seas${on ? ' on' : ''}" data-temp="${s.numero}" type="button" ${f ? '' : 'disabled'}>
-            <span class="fl-seas-ck">${on ? '✓' : ''}</span>
+        const vs = vistos.filter(k => k.indexOf(s.numero + '-') === 0).length;
+        return `<button class="fl-seas${aberta ? ' on' : ''}" data-season="${s.numero}" type="button">
             <span class="fl-seas-info">
               <span class="fl-seas-nome">${esc(s.nome)}</span>
-              <span class="fl-seas-sub">${s.episodios} ep.${s.ano ? ' · ' + s.ano : ''}</span>
+              <span class="fl-seas-sub">${vs}/${s.episodios} vistos${s.ano ? ' · ' + s.ano : ''}</span>
             </span>
-          </button>
-          <button class="fl-seas-exp${aberta ? ' on' : ''}" data-exp="${s.numero}" type="button" aria-label="Ver episódios">${aberta ? '▴' : '▾'}</button>
-        </div>${aberta ? epsHTML(d.id, s.numero) : ''}`;
+            <span class="fl-seas-arw">${aberta ? '▴' : '▾'}</span>
+          </button>${aberta ? epsHTML(d.id, s.numero, f) : ''}`;
       }).join('')}`;
   }
 
-  function epsHTML(id, n){
+  function epsHTML(id, n, f){
     const c = episodiosCache[id + '_' + n];
     if (!c) return '<div class="fl-eps"><div class="fl-ep-sub">A carregar episódios…</div></div>';
     if (!Array.isArray(c)) return `<div class="fl-eps"><div class="fl-ep-sub" style="color:#FF6B5E">Erro: ${esc(c.erro)}</div></div>`;
     if (!c.length) return '<div class="fl-eps"><div class="fl-ep-sub">Sem episódios.</div></div>';
-    return `<div class="fl-eps">${c.map(e => {
-      const data = /^\d{4}-\d{2}-\d{2}$/.test(e.data) ? e.data.split('-').reverse().join('/') : '';
-      const sub = [data, e.duracao ? e.duracao + ' min' : ''].filter(Boolean).join(' · ');
-      return `<div class="fl-ep">
-        <span class="fl-ep-n">${e.numero}</span>
-        <div class="fl-ep-info">
-          <div class="fl-ep-nome">${esc(e.nome)}</div>
-          <div class="fl-ep-sub">${esc(sub)}</div>
-        </div>
-      </div>`;
-    }).join('')}</div>`;
+    const vistos = f ? f.epis : [];
+    const todos = c.every(e => vistos.indexOf(n + '-' + e.numero) !== -1);
+    const dis = f ? '' : 'disabled';
+    return `<div class="fl-eps">
+      <div class="fl-eps-acoes"><button class="fl-mini" data-todos="${n}" type="button" ${dis}>${todos ? 'Desmarcar todos' : 'Marcar todos'}</button></div>
+      ${c.map(e => {
+        const key = n + '-' + e.numero;
+        const on = vistos.indexOf(key) !== -1;
+        const sub = [fmtData(e.data), e.duracao ? e.duracao + ' min' : ''].filter(Boolean).join(' · ');
+        return `<button class="fl-ep${on ? ' on' : ''}" data-ep="${key}" type="button" ${dis}>
+          <span class="fl-ep-ck">${on ? '✓' : ''}</span>
+          <span class="fl-ep-n">${e.numero}</span>
+          <span class="fl-ep-info">
+            <span class="fl-ep-nome">${esc(e.nome)}</span>
+            <span class="fl-ep-sub">${esc(sub)}</span>
+          </span>
+        </button>`;
+      }).join('')}
+    </div>`;
   }
 
-  // Redesenha só a secção das temporadas (não a página toda)
+  // Redesenha só a secção de temporadas (não a página toda)
   function renderTemporadas(){
     const box = $('fl-det-seas');
     if (box && detalhe) box.innerHTML = temporadasHTML(detalhe);
   }
 
   function mostrarDetalhe(d){
-    const estado = estadoDe(d.id);
     const serie = d.tipo === 'serie';
+    const f = itemNaLista(d.id);
     const meta = [
       d.ano,
       serie && d.temporadas ? d.temporadas + ' temporada' + (d.temporadas > 1 ? 's' : '') : '',
       d.duracao ? d.duracao + (serie ? ' min/ep.' : ' min') : ''
     ].filter(Boolean).join(' · ');
     const generos = (d.generos || []).slice(0, 3).join(', ');
+    const prox = serie && d.proximo
+      ? `<div class="fl-det-prox">Próximo: T${d.proximo.temporada} E${d.proximo.episodio}${d.proximo.data ? ' · ' + fmtData(d.proximo.data) : ''}</div>`
+      : '';
     const atores = (d.atores || []).slice(0, 4).map(a => `
       <div class="fl-actor">
         ${a.foto ? `<img class="fl-actor-foto" src="${esc(a.foto)}" alt="" loading="lazy">` : '<div class="fl-actor-foto-ph"></div>'}
@@ -379,11 +408,15 @@ const Cinema = (() => {
       </div>`).join('');
 
     let botoes;
-    if (!estado) {
+    if (serie) {
+      botoes = f
+        ? `<button class="fl-mini fl-mini-danger" data-acao="remover">Remover da lista</button>`
+        : `<button class="fl-mini fl-mini-primary" data-acao="quero">+ Adicionar à lista</button>`;
+    } else if (!f) {
       botoes = `<button class="fl-mini fl-mini-primary" data-acao="quero">+ Quero ver</button>
                 <button class="fl-mini" data-acao="visto">+ Já vi</button>`;
     } else {
-      const outro = estado === 'quero' ? 'visto' : 'quero';
+      const outro = f.estado === 'quero' ? 'visto' : 'quero';
       botoes = `<button class="fl-mini fl-mini-primary" data-acao="${outro}">${outro === 'visto' ? 'Marcar como visto' : 'Voltar a Quero ver'}</button>
                 <button class="fl-mini fl-mini-danger" data-acao="remover">Remover</button>`;
     }
@@ -395,6 +428,7 @@ const Cinema = (() => {
           <div class="fl-det-title">${esc(d.titulo)}</div>
           <div class="fl-det-meta">${esc(meta)}</div>
           <div class="fl-det-meta">${esc(generos)}</div>
+          ${prox}
           <div class="fl-mini-row">${botoes}</div>
         </div>
       </div>
@@ -407,22 +441,41 @@ const Cinema = (() => {
     });
   }
 
-  // Marca/desmarca uma temporada e grava logo; se falhar, volta atrás.
-  async function toggleTemporada(n){
-    const f = itemNaLista(detalhe && detalhe.id);
-    if (!f) return toast('Adiciona primeiro à lista');
-    const antes = (f.vistas || []).slice();
-    const nova = antes.indexOf(n) !== -1 ? antes.filter(x => x !== n) : antes.concat([n]);
-    f.vistas = nova;
+  // Grava os episódios vistos (otimista; se falhar, volta atrás)
+  async function gravarEpis(f, antes, nova){
+    f.epis = nova;
     renderTemporadas();
     try {
-      const r = await postJSON('serieTemporadas', { id: f.id, vistas: nova });
+      const r = await postJSON('serieEpisodios', { id: f.id, epis: nova });
       if (!r.ok) throw new Error(r.error || 'erro');
     } catch (e) {
-      f.vistas = antes;
+      f.epis = antes;
       renderTemporadas();
       toast('Erro: ' + e.message);
     }
+  }
+
+  async function toggleEpisodio(key){
+    const f = itemNaLista(detalhe && detalhe.id);
+    if (!f) return toast('Adiciona primeiro à lista');
+    const antes = f.epis.slice();
+    const nova = antes.indexOf(key) !== -1 ? antes.filter(x => x !== key) : antes.concat([key]);
+    gravarEpis(f, antes, nova);
+  }
+
+  // Marca todos os episódios de uma temporada (ou desmarca, se já estavam todos)
+  function toggleTodos(n){
+    const f = itemNaLista(detalhe && detalhe.id);
+    if (!f) return toast('Adiciona primeiro à lista');
+    const c = episodiosCache[detalhe.id + '_' + n];
+    if (!Array.isArray(c)) return;
+    const chaves = c.map(e => n + '-' + e.numero);
+    const antes = f.epis.slice();
+    const todos = chaves.every(k => antes.indexOf(k) !== -1);
+    const nova = todos
+      ? antes.filter(k => chaves.indexOf(k) === -1)
+      : antes.concat(chaves.filter(k => antes.indexOf(k) === -1));
+    gravarEpis(f, antes, nova);
   }
 
   // Abre/fecha a lista de episódios de uma temporada (carrega uma vez e fica em cache)
@@ -473,8 +526,8 @@ const Cinema = (() => {
         if (!r.ok) throw new Error(r.error || 'erro');
         const existente = itemNaLista(d.id);
         if (existente) existente.estado = a;
-        else lista.push({ id: d.id, titulo: d.titulo, ano: d.ano, poster: d.poster, estado: a, por: '', original: d.original || '', vistas: [] });
-        toast(a === 'visto' ? 'Marcado como visto' : 'Adicionado a "Quero ver"');
+        else lista.push({ id: d.id, titulo: d.titulo, ano: d.ano, poster: d.poster, estado: a, por: '', original: d.original || '', epis: [] });
+        toast(d.tipo === 'serie' ? 'Adicionado à lista' : (a === 'visto' ? 'Marcado como visto' : 'Adicionado a "Quero ver"'));
       }
       voltar();
       render();
@@ -501,7 +554,10 @@ const Cinema = (() => {
     $('fl-home').addEventListener('click', () => { location.href = 'index.html'; });
     $('fl-refresh').addEventListener('click', load);
     document.querySelectorAll('.fl-seg-b').forEach(b => b.addEventListener('click', () => setTipo(b.dataset.tipo)));
-    document.querySelectorAll('.fl-tab').forEach(b => b.addEventListener('click', () => { tab = b.dataset.tab; render(); }));
+    $('fl-tabs').addEventListener('click', e => {
+      const b = e.target.closest('[data-tab]');
+      if (b) { tab = b.dataset.tab; render(); }
+    });
     $('fl-open-search').addEventListener('click', abrirPesquisa);
     $('fl-sp-close').addEventListener('click', fecharPesquisa);
     $('fl-q-clear').addEventListener('click', () => {
@@ -519,12 +575,14 @@ const Cinema = (() => {
     });
     $('fl-results').addEventListener('click', e => { const it = e.target.closest('.fl-item'); if (it) abrir(it.dataset.id, tipo); });
     $('fl-list').addEventListener('click', e => { const it = e.target.closest('.fl-item'); if (it) abrir(it.dataset.id, tipo); });
-    // delegação: o conteúdo do detalhe é reescrito a cada toggle
+    // delegação: o conteúdo do detalhe é reescrito a cada alteração
     $('fl-det-body').addEventListener('click', e => {
-      const ex = e.target.closest('[data-exp]');
-      if (ex) return toggleEpisodios(Number(ex.dataset.exp));
-      const b = e.target.closest('[data-temp]');
-      if (b && !b.disabled) toggleTemporada(Number(b.dataset.temp));
+      const todos = e.target.closest('[data-todos]');
+      if (todos) { if (!todos.disabled) toggleTodos(Number(todos.dataset.todos)); return; }
+      const ep = e.target.closest('[data-ep]');
+      if (ep) { if (!ep.disabled) toggleEpisodio(ep.dataset.ep); return; }
+      const se = e.target.closest('[data-season]');
+      if (se) toggleEpisodios(Number(se.dataset.season));
     });
     $('fl-det-back').addEventListener('click', voltar);
     window.addEventListener('hashchange', route);
