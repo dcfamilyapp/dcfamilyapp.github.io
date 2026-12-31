@@ -92,6 +92,11 @@ body{min-height:100vh;background:var(--bg);color:var(--text);font-family:'DM San
 .topbar-row > div:last-child > *{pointer-events:auto}
 .topbar-row > div:last-child .icon-btn{width:28px;height:28px;border-radius:9px}
 .topbar-row > div:last-child .icon-btn svg{width:12px;height:12px}
+/* Grelha de anos: histórico à esquerda, meses do ano atual à direita */
+.ano-split{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,2fr);gap:8px;align-items:start}
+.ano-hist{display:flex;flex-direction:column;gap:8px;min-width:0}
+.ano-cur{display:grid;grid-template-columns:1fr 1fr;gap:8px;min-width:0}
+.ano-vazio{font-size:11px;color:var(--muted2);text-align:center;padding:10px 4px}
 </style>
 </head>
 <body>
@@ -148,6 +153,7 @@ const API = () => Auth.API_URL + '?pin=' + encodeURIComponent(Auth.getStoredPin(
 
 let meses = [];
 let currentView = 'grid'; // 'grid' | 'detail'
+let abrirNoMesAtual = true; // só no arranque da página: abre logo o mês atual
 
 // ── Esqueleto enquanto carrega ────────────────────────────────
 function showSkeleton(){
@@ -314,18 +320,23 @@ function renderGrid(){
   $('fab-add-month').style.display = 'flex';
   const a = anoAtual();
   const doAno = meses.filter(m => anoDe(m) === a);
+  const anteriores = anosAnteriores();
   $('app').innerHTML = `
     <button onclick="showDashboard(${a})" style="width:100%;padding:14px;border:none;border-radius:14px;background:var(--surface);border:1px solid var(--border);color:var(--muted);font-size:14px;font-weight:600;cursor:pointer;font-family:inherit;margin-bottom:14px;display:flex;align-items:center;justify-content:center;gap:8px">
       <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/></svg>
       Dashboard Anual ${a}
     </button>
-    <div class="mes-grid">
-      ${doAno.map(mesCardHTML).join('')}
-      ${anosAnteriores().map(y => `
-        <div class="mes-card" onclick="showAno(${y})">
-          <div class="mes-label">Histórico ${y}</div>
-          <div class="mes-sub">${meses.filter(m => anoDe(m) === y).length} meses · ver</div>
-        </div>`).join('')}
+    <div class="ano-split">
+      <div class="ano-hist">
+        ${anteriores.length ? anteriores.map(y => `
+          <div class="mes-card" onclick="showAno(${y})">
+            <div class="mes-label">Histórico ${y}</div>
+            <div class="mes-sub">${meses.filter(m => anoDe(m) === y).length} meses · ver</div>
+          </div>`).join('') : '<div class="ano-vazio">Sem histórico</div>'}
+      </div>
+      <div class="ano-cur">
+        ${doAno.map(mesCardHTML).join('')}
+      </div>
     </div>`;
 }
 function showAno(y){
@@ -349,6 +360,12 @@ async function loadIndex(){
     const d = await r.json();
     if (d.error) { $('app').innerHTML=`<p style="color:var(--coral)">${d.error}</p>`; return; }
     meses = d;
+    // Ao abrir a página, vai logo para o mês atual (só na primeira carga)
+    if (abrirNoMesAtual) {
+      abrirNoMesAtual = false;
+      const cur = meses.find(m => m.current);
+      if (cur) { openMes(cur.id, cur.label, true); return; }
+    }
     // Dashboard anual só carrega se o utilizador carregar no botão
     renderGrid();
   } catch(e) {
