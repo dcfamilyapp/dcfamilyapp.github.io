@@ -66,6 +66,16 @@ input{font-family:inherit}
 .fl-seas-info{display:flex;flex-direction:column;min-width:0}
 .fl-seas-nome{font-size:13.5px;font-weight:600}
 .fl-seas-sub{font-size:11.5px;color:#8B95A5;margin-top:2px}
+.fl-seas-row{display:flex;gap:6px;align-items:stretch;margin-bottom:6px}
+.fl-seas-row .fl-seas{flex:1;margin-bottom:0}
+.fl-seas-exp{width:44px;flex-shrink:0;border-radius:12px;border:1px solid rgba(255,255,255,.06);background:#151A23;color:#8B95A5;font-size:14px;cursor:pointer}
+.fl-seas-exp.on{color:#F2F4F7;border-color:rgba(91,141,239,.45)}
+.fl-eps{margin:0 0 10px 14px;padding:4px 0 4px 12px;border-left:2px solid rgba(255,255,255,.08)}
+.fl-ep{display:flex;gap:10px;align-items:center;padding:7px 0}
+.fl-ep-n{font-family:'DM Mono',monospace;font-size:11px;color:#8B95A5;width:30px;flex-shrink:0}
+.fl-ep-info{min-width:0;flex:1}
+.fl-ep-nome{font-size:12.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.fl-ep-sub{font-size:11px;color:#8B95A5;margin-top:2px}
 .fl-search-fake{width:100%;text-align:left;padding:8px 12px;border-radius:10px;background:transparent;border:1px solid rgba(255,255,255,0.06);color:#6B7385;font-size:13px;cursor:pointer;margin-bottom:12px}
 #fl-det{position:fixed;inset:0;height:100dvh;background:#0A0D12;z-index:40;display:flex;flex-direction:column;max-width:560px;margin:0 auto}
 #fl-det-header{display:grid;grid-template-columns:28px 1fr 28px;align-items:center;gap:10px;padding:max(56px,calc(env(safe-area-inset-top) + 16px)) 20px 14px;border-bottom:1px solid rgba(255,255,255,0.06)}
@@ -138,6 +148,8 @@ const Cinema = (() => {
   let detalhe = null;       // detalhe aberto
   let pronta = Promise.resolve(); // promessa da lista do tipo atual
   let tmrPesquisa = null;
+  let expandidas = new Set(); // temporadas com a lista de episódios aberta
+  const episodiosCache = {};  // 'id_temporada' -> array de episódios, ou {erro}
 
   const NOME = { filme: { nome: 'filme', plural: 'filmes' }, serie: { nome: 'série', plural: 'séries' } };
   const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -289,6 +301,7 @@ const Cinema = (() => {
 
   async function carregarDetalhe(id, t){
     $('fl-det').style.display = 'flex';
+    expandidas = new Set();
     $('fl-det-body').innerHTML = '<div class="fl-empty">A carregar…</div>';
     try {
       await pronta; // garante que a lista do tipo já está carregada (para os botões e temporadas)
@@ -301,7 +314,7 @@ const Cinema = (() => {
     }
   }
 
-  // Temporadas de uma série: marcar/desmarcar. Só dá para marcar se a série estiver na lista.
+  // Temporadas de uma série: marcar/desmarcar, e abrir os episódios.
   function temporadasHTML(d){
     const ls = d.temporadasLista || [];
     if (d.tipo !== 'serie' || !ls.length) return '';
@@ -312,14 +325,42 @@ const Cinema = (() => {
       ${f ? '' : '<div class="fl-empty" style="padding:0 0 8px">Adiciona à lista para marcar as temporadas que já viste.</div>'}
       ${ls.map(s => {
         const on = vistas.indexOf(s.numero) !== -1;
-        return `<button class="fl-seas${on ? ' on' : ''}" data-temp="${s.numero}" type="button" ${f ? '' : 'disabled'}>
-          <span class="fl-seas-ck">${on ? '✓' : ''}</span>
-          <span class="fl-seas-info">
-            <span class="fl-seas-nome">${esc(s.nome)}</span>
-            <span class="fl-seas-sub">${s.episodios} ep.${s.ano ? ' · ' + s.ano : ''}</span>
-          </span>
-        </button>`;
+        const aberta = expandidas.has(s.numero);
+        return `<div class="fl-seas-row">
+          <button class="fl-seas${on ? ' on' : ''}" data-temp="${s.numero}" type="button" ${f ? '' : 'disabled'}>
+            <span class="fl-seas-ck">${on ? '✓' : ''}</span>
+            <span class="fl-seas-info">
+              <span class="fl-seas-nome">${esc(s.nome)}</span>
+              <span class="fl-seas-sub">${s.episodios} ep.${s.ano ? ' · ' + s.ano : ''}</span>
+            </span>
+          </button>
+          <button class="fl-seas-exp${aberta ? ' on' : ''}" data-exp="${s.numero}" type="button" aria-label="Ver episódios">${aberta ? '▴' : '▾'}</button>
+        </div>${aberta ? epsHTML(d.id, s.numero) : ''}`;
       }).join('')}`;
+  }
+
+  function epsHTML(id, n){
+    const c = episodiosCache[id + '_' + n];
+    if (!c) return '<div class="fl-eps"><div class="fl-ep-sub">A carregar episódios…</div></div>';
+    if (!Array.isArray(c)) return `<div class="fl-eps"><div class="fl-ep-sub" style="color:#FF6B5E">Erro: ${esc(c.erro)}</div></div>`;
+    if (!c.length) return '<div class="fl-eps"><div class="fl-ep-sub">Sem episódios.</div></div>';
+    return `<div class="fl-eps">${c.map(e => {
+      const data = /^\d{4}-\d{2}-\d{2}$/.test(e.data) ? e.data.split('-').reverse().join('/') : '';
+      const sub = [data, e.duracao ? e.duracao + ' min' : ''].filter(Boolean).join(' · ');
+      return `<div class="fl-ep">
+        <span class="fl-ep-n">${e.numero}</span>
+        <div class="fl-ep-info">
+          <div class="fl-ep-nome">${esc(e.nome)}</div>
+          <div class="fl-ep-sub">${esc(sub)}</div>
+        </div>
+      </div>`;
+    }).join('')}</div>`;
+  }
+
+  // Redesenha só a secção das temporadas (não a página toda)
+  function renderTemporadas(){
+    const box = $('fl-det-seas');
+    if (box && detalhe) box.innerHTML = temporadasHTML(detalhe);
   }
 
   function mostrarDetalhe(d){
@@ -358,7 +399,7 @@ const Cinema = (() => {
         </div>
       </div>
       <div class="fl-sin">${d.sinopse ? esc(d.sinopse) : 'Sem sinopse disponível.'}</div>
-      ${temporadasHTML(d)}
+      <div id="fl-det-seas">${temporadasHTML(d)}</div>
       ${atores ? `<div class="fl-cast">${atores}</div>` : ''}`;
 
     $('fl-det-body').querySelectorAll('[data-acao]').forEach(b => {
@@ -373,15 +414,34 @@ const Cinema = (() => {
     const antes = (f.vistas || []).slice();
     const nova = antes.indexOf(n) !== -1 ? antes.filter(x => x !== n) : antes.concat([n]);
     f.vistas = nova;
-    mostrarDetalhe(detalhe);
+    renderTemporadas();
     try {
       const r = await postJSON('serieTemporadas', { id: f.id, vistas: nova });
       if (!r.ok) throw new Error(r.error || 'erro');
     } catch (e) {
       f.vistas = antes;
-      mostrarDetalhe(detalhe);
+      renderTemporadas();
       toast('Erro: ' + e.message);
     }
+  }
+
+  // Abre/fecha a lista de episódios de uma temporada (carrega uma vez e fica em cache)
+  async function toggleEpisodios(n){
+    if (!detalhe) return;
+    const id = detalhe.id;
+    if (expandidas.has(n)) { expandidas.delete(n); renderTemporadas(); return; }
+    expandidas.add(n);
+    renderTemporadas();
+    const k = id + '_' + n;
+    if (episodiosCache[k]) return;
+    try {
+      const r = await api('serieTemporada', { id, numero: n });
+      if (!r.ok) throw new Error(r.error || 'erro');
+      episodiosCache[k] = r.episodios;
+    } catch (e) {
+      episodiosCache[k] = { erro: e.message };
+    }
+    if (detalhe && detalhe.id === id && expandidas.has(n)) renderTemporadas();
   }
 
   function fechar(){
@@ -461,6 +521,8 @@ const Cinema = (() => {
     $('fl-list').addEventListener('click', e => { const it = e.target.closest('.fl-item'); if (it) abrir(it.dataset.id, tipo); });
     // delegação: o conteúdo do detalhe é reescrito a cada toggle
     $('fl-det-body').addEventListener('click', e => {
+      const ex = e.target.closest('[data-exp]');
+      if (ex) return toggleEpisodios(Number(ex.dataset.exp));
       const b = e.target.closest('[data-temp]');
       if (b && !b.disabled) toggleTemporada(Number(b.dataset.temp));
     });
